@@ -1,0 +1,19 @@
+{
+  "short_name": "ToolVault",
+  "name": "ToolVault - Utility Platform",
+  "description": "One place for everything you need to get done. Hundreds of tools for files, images, creators, developers, students, and productivity.",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#090d16",
+  "theme_color": "#4f46e5",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "scope": "/"
+}

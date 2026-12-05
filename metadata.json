@@ -1,0 +1,6 @@
+{
+  "name": "ToolVault",
+  "description": "All-in-one modern utility platform with intelligent tool discovery, AI workflows, and dozens of high-performance tools for students, creators, developers, and businesses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
