@@ -125,6 +125,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 </button>
               </li>
               <li>
+                <button onClick={() => onNavigate('privacy')} className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                  Privacy Policy
+                </button>
+              </li>
+              <li>
+                <button onClick={() => onNavigate('terms')} className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                  Terms of Service
+                </button>
+              </li>
+              <li>
                 <button onClick={() => onNavigate('admin')} className="hover:text-slate-900 dark:hover:text-white transition-colors text-slate-400">
                   Admin Console
                 </button>
@@ -144,8 +154,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </span>
           </div>
           <div className="flex items-center gap-4 sm:gap-6">
-            <span>Privacy Policy</span>
-            <span>Terms of Service</span>
+            <button onClick={() => onNavigate('privacy')} className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
+              Privacy Policy
+            </button>
+            <button onClick={() => onNavigate('terms')} className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
+              Terms of Service
+            </button>
             <span className="text-indigo-600 dark:text-indigo-400 font-semibold">Vault AI v2.4</span>
           </div>
         </div>

@@ -19,6 +19,9 @@ import { SupportPage } from './components/support/SupportPage';
 import { AuthPage } from './components/auth/AuthPage';
 import { FeaturesPage } from './components/marketing/FeaturesPage';
 import { AboutPage } from './components/marketing/AboutPage';
+import { PrivacyPolicyPage } from './components/legal/PrivacyPolicyPage';
+import { TermsOfServicePage } from './components/legal/TermsOfServicePage';
+import { getToolBySlug } from './data/toolsData';
 
 type ViewMode =
   | 'home'
@@ -31,6 +34,8 @@ type ViewMode =
   | 'pricing'
   | 'features'
   | 'about'
+  | 'privacy'
+  | 'terms'
   | 'admin'
   | 'support'
   | 'login'
@@ -56,79 +61,203 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Sync hash routing for navigation & refresh preservation
-  useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (hash.startsWith('/tool/')) {
-        const slug = hash.replace('/tool/', '');
-        setCurrentToolSlug(slug);
-        setCurrentView('tool-detail');
-      } else if (hash.startsWith('/category/')) {
-        const cat = hash.replace('/category/', '');
-        setSelectedCategory(cat);
-        setCurrentView('tools');
-      } else if (hash === '/tools') {
-        setSelectedCategory('all');
-        setCurrentView('tools');
-      } else if (hash === '/categories') {
-        setCurrentView('categories');
-      } else if (hash === '/workflows') {
-        setCurrentView('workflows');
-      } else if (hash === '/ai') {
-        setCurrentView('ai');
-      } else if (hash === '/dashboard') {
-        setDashboardTab('history');
-        setCurrentView('dashboard');
-      } else if (hash === '/favorites') {
-        setDashboardTab('favorites');
-        setCurrentView('dashboard');
-      } else if (hash === '/history') {
-        setDashboardTab('history');
-        setCurrentView('dashboard');
-      } else if (hash.startsWith('/support')) {
-        if (hash.includes('report')) {
-          setSupportTopic('report');
-        } else if (hash.includes('feature')) {
-          setSupportTopic('feature');
-        } else {
-          setSupportTopic('general');
-        }
-        setCurrentView('support');
-      } else if (hash === '/pricing') {
-        setCurrentView('pricing');
-      } else if (hash === '/features') {
-        setCurrentView('features');
-      } else if (hash === '/about') {
-        setCurrentView('about');
-      } else if (hash === '/admin') {
-        setCurrentView('admin');
-      } else if (hash === '/login' || hash === '/signin') {
-        setCurrentView('login');
-      } else if (hash === '/signup' || hash === '/register') {
-        setCurrentView('signup');
-      } else {
-        setCurrentView('home');
-      }
-    };
+  // Sync clean URL routing (History API) with backward compatibility for legacy #/ links
+  const syncRouteFromLocation = React.useCallback(() => {
+    let path = window.location.pathname || '/';
+    const hash = window.location.hash;
 
-    handleHashChange();
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    if (hash.startsWith('#/')) {
+      path = hash.slice(1);
+      window.history.replaceState(null, '', path);
+    }
+
+    const cleanPath = path.length > 1 ? path.replace(/\/+$/, '') : path;
+
+    if (cleanPath.startsWith('/tool/')) {
+      const slug = cleanPath.replace('/tool/', '');
+      setCurrentToolSlug(slug);
+      setCurrentView('tool-detail');
+    } else if (cleanPath.startsWith('/category/')) {
+      const cat = cleanPath.replace('/category/', '');
+      setSelectedCategory(cat);
+      setCurrentView('tools');
+    } else if (cleanPath === '/tools') {
+      setSelectedCategory('all');
+      setCurrentView('tools');
+    } else if (cleanPath === '/categories') {
+      setCurrentView('categories');
+    } else if (cleanPath === '/workflows') {
+      setCurrentView('workflows');
+    } else if (cleanPath === '/ai') {
+      setCurrentView('ai');
+    } else if (cleanPath === '/dashboard') {
+      setDashboardTab('history');
+      setCurrentView('dashboard');
+    } else if (cleanPath === '/favorites') {
+      setDashboardTab('favorites');
+      setCurrentView('dashboard');
+    } else if (cleanPath === '/history') {
+      setDashboardTab('history');
+      setCurrentView('dashboard');
+    } else if (cleanPath.startsWith('/support')) {
+      if (cleanPath.includes('report')) {
+        setSupportTopic('report');
+      } else if (cleanPath.includes('feature')) {
+        setSupportTopic('feature');
+      } else {
+        setSupportTopic('general');
+      }
+      setCurrentView('support');
+    } else if (cleanPath === '/pricing') {
+      setCurrentView('pricing');
+    } else if (cleanPath === '/features') {
+      setCurrentView('features');
+    } else if (cleanPath === '/about') {
+      setCurrentView('about');
+    } else if (cleanPath === '/privacy') {
+      setCurrentView('privacy');
+    } else if (cleanPath === '/terms') {
+      setCurrentView('terms');
+    } else if (cleanPath === '/admin') {
+      setCurrentView('admin');
+    } else if (cleanPath === '/login' || cleanPath === '/signin') {
+      setCurrentView('login');
+    } else if (cleanPath === '/signup' || cleanPath === '/register') {
+      setCurrentView('signup');
+    } else {
+      setCurrentView('home');
+    }
+    window.scrollTo(0, 0);
   }, []);
 
-  const navigateTo = (view: string, param?: string) => {
-    if (view === 'tool-detail' && param) {
-      window.location.hash = `/tool/${param}`;
-    } else if (view === 'categories' && param) {
-      window.location.hash = `/category/${param}`;
-    } else if (view === 'support' && param) {
-      window.location.hash = `/support/${param}`;
-    } else if (view === 'home') {
-      window.location.hash = '';
-    } else {
-      window.location.hash = `/${view}`;
+  useEffect(() => {
+    syncRouteFromLocation();
+    window.addEventListener('popstate', syncRouteFromLocation);
+    return () => window.removeEventListener('popstate', syncRouteFromLocation);
+  }, [syncRouteFromLocation]);
+
+  // Update per-route title, description, and canonical URL for search engines & AdSense
+  useEffect(() => {
+    const viewMeta: Record<ViewMode, { title: string; description: string }> = {
+      home: {
+        title: 'ToolVault – 75+ Browser PDF, Media & Developer Tools',
+        description:
+          'Process PDFs, resize images, extract audio, decode JWTs, and calculate finances 100% locally in your browser with ToolVault.',
+      },
+      tools: {
+        title:
+          selectedCategory && selectedCategory !== 'all'
+            ? `${selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1)} Tools – ToolVault`
+            : 'All 75+ Browser Tools Directory – ToolVault',
+        description:
+          'Browse 75+ fast, zero-upload utilities across PDF editing, creator media, image optimization, coding, and student calculators.',
+      },
+      'tool-detail': {
+        title: 'Utility Tool – ToolVault',
+        description: 'Run fast, private browser-local utilities on ToolVault with zero server uploads.',
+      },
+      categories: {
+        title: 'Tool Categories – ToolVault',
+        description: 'Explore 8 specialized tool suites including PDF, Image, Creator, Developer, Student, and Finance.',
+      },
+      workflows: {
+        title: 'Automated File Workflows – ToolVault',
+        description: 'Chain multiple local browser utilities into repeatable multi-step file workflows.',
+      },
+      ai: {
+        title: 'Vault AI Tool Discovery Assistant – ToolVault',
+        description: 'Find the right browser utility and build automated workflows with offline intent discovery.',
+      },
+      dashboard: {
+        title: 'Workspace Dashboard – ToolVault',
+        description: 'Review your recent tool history, saved favorites, daily pass quota, and account settings.',
+      },
+      pricing: {
+        title: 'Pricing Plans & Student Access – ToolVault',
+        description: 'Start free with 63 tools (15 passes/day), claim STUDENT100 for 1 free month, or unlock Pro via UPI QR.',
+      },
+      features: {
+        title: 'Features & Browser Architecture – ToolVault',
+        description: 'Discover how ToolVault runs 75+ PDF, media, developer, and productivity tools 100% inside your browser.',
+      },
+      about: {
+        title: 'About Us – ToolVault',
+        description: 'Learn about ToolVault, our zero-upload privacy architecture, founder story, and contact information.',
+      },
+      privacy: {
+        title: 'Privacy Policy – ToolVault',
+        description: 'Read how ToolVault handles client-side file privacy, browser local storage, cookies, and Google AdSense.',
+      },
+      terms: {
+        title: 'Terms of Service – ToolVault',
+        description: 'Review ToolVault terms of service, free daily pass quotas, STUDENT100 promo rules, and UPI Pro plans.',
+      },
+      admin: {
+        title: 'Admin Console – ToolVault',
+        description: 'Manage local workspace tools, users, and audit logs on ToolVault.',
+      },
+      support: {
+        title: 'Help Center & Support – ToolVault',
+        description: 'Find answers to frequently asked questions, report bugs, or request new browser utilities.',
+      },
+      login: {
+        title: 'Sign In – ToolVault',
+        description: 'Sign in to your ToolVault workspace.',
+      },
+      signup: {
+        title: 'Create Account – ToolVault',
+        description: 'Create a free ToolVault workspace account.',
+      },
+    };
+
+    let { title, description } = viewMeta[currentView];
+    if (currentView === 'tool-detail' && currentToolSlug) {
+      const tool = getToolBySlug(currentToolSlug);
+      if (tool) {
+        title = `${tool.name} – ToolVault`;
+        description = tool.description;
+      }
     }
+
+    document.title = title;
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', canonicalUrl);
+  }, [currentView, currentToolSlug, selectedCategory]);
+
+  const navigateTo = (view: string, param?: string) => {
+    let targetPath = '/';
+    if (view === 'tool-detail' && param) {
+      targetPath = `/tool/${param}`;
+    } else if (view === 'categories' && param) {
+      targetPath = `/category/${param}`;
+    } else if (view === 'support' && param) {
+      targetPath = `/support/${param}`;
+    } else if (view === 'home') {
+      targetPath = '/';
+    } else {
+      targetPath = `/${view}`;
+    }
+
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      window.history.pushState({}, '', targetPath);
+    }
+    syncRouteFromLocation();
   };
 
   const handleOpenTool = (slug: string) => {
@@ -216,6 +345,14 @@ export default function App() {
                   onNavigate={navigateTo}
                   onOpenTool={handleOpenTool}
                 />
+              )}
+
+              {currentView === 'privacy' && (
+                <PrivacyPolicyPage onNavigate={navigateTo} />
+              )}
+
+              {currentView === 'terms' && (
+                <TermsOfServicePage onNavigate={navigateTo} />
               )}
 
               {currentView === 'support' && (

@@ -56,8 +56,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setMode(next);
     setErrorMsg(null);
     setSuccessMsg(null);
-    if (next === 'login') window.location.hash = '/login';
-    if (next === 'signup') window.location.hash = '/signup';
+    if (next === 'login') onNavigate('login');
+    if (next === 'signup') onNavigate('signup');
   };
 
   // Password strength calculation for Sign Up

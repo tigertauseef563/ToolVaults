@@ -1,0 +1,3 @@
+# Google AdSense ads.txt
+# After Google AdSense approves your custom domain, replace this comment with your publisher line:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
