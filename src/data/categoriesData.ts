@@ -68,9 +68,9 @@ export const CATEGORIES: CategoryInfo[] = [
     id: 'everyday',
     name: 'Everyday Tools',
     slug: 'everyday',
-    description: 'QR & barcode generators, secure password creators, word counters, and everyday converters.',
+    description: 'Language translator, QR & barcode generators, secure password creators, word counters, and everyday calculators.',
     iconName: 'Layers',
     color: 'from-violet-500 to-fuchsia-600',
-    toolCount: 7,
+    toolCount: 8,
   },
 ];

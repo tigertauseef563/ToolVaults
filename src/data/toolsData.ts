@@ -1005,6 +1005,37 @@ export const INITIAL_TOOLS: Tool[] = [
     relatedToolSlugs: ['age-calculator', 'percentage-calculator']
   },
   {
+    id: 'tool-translator',
+    name: 'Language Translator',
+    slug: 'translator',
+    description: 'Translate text and documents across 32+ world and regional languages with auto-detection, speech playback, and instant copy/export.',
+    category: 'everyday',
+    iconName: 'Languages',
+    version: '1.0.0',
+    status: 'active',
+    inputTypes: ['text/plain'],
+    outputTypes: ['text/plain'],
+    popularity: 95,
+    rating: 4.9,
+    ratingCount: 380,
+    featured: true,
+    trending: true,
+    isNew: true,
+    tags: ['translator', 'translate', 'language translator', 'hindi translator', 'english to hindi', 'spanish', 'french', 'arabic', 'text to speech'],
+    whatItDoes: 'Detects source scripts automatically and translates words, sentences, paragraphs, or .txt files across 32+ languages with built-in voice pronunciation and local history.',
+    howToUse: [
+      'Choose Auto-Detect or pick your source language and target language.',
+      'Type, paste text, pick a quick phrase, or upload a .txt/.md file.',
+      'Click Translate (or press Ctrl+Enter), listen with Text-to-Speech, or copy/download the result.'
+    ],
+    supportedFormats: ['Plain Text', 'TXT', 'MD', 'SRT'],
+    faq: [
+      { question: 'How many languages are supported?', answer: 'Over 32 major global and Indian languages including English, Hindi, Spanish, French, German, Arabic, Japanese, Korean, Chinese, Tamil, Bengali, Urdu, and more.' },
+      { question: 'Can I listen to pronunciations?', answer: 'Yes! Click the speaker icon on either box to hear native pronunciation via your browser speech synthesizer.' }
+    ],
+    relatedToolSlugs: ['word-counter', 'case-converter', 'pdf-translate']
+  },
+  {
     id: 'tool-markdown-previewer',
     name: 'Markdown Live Editor & HTML Exporter',
     slug: 'markdown-previewer',

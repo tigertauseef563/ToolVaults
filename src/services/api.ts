@@ -240,7 +240,7 @@ const INTENT_SYNONYMS: Record<string, string[]> = {
   finance: ['emi', 'loan', 'mortgage', 'interest', 'compound', 'discount', 'sale', 'tax', 'gst', 'cgst', 'sgst', 'igst', 'invoice', 'bill', 'investment', 'sip', 'mutual', 'currency', 'convertor', 'exchange', 'forex', 'usd', 'inr', 'eur'],
   study: ['study', 'timetable', 'pomodoro', 'focus', 'timer', 'exam', 'countdown', 'todo', 'task', 'flashcard', 'quiz', 'recall'],
   dev: ['base64', 'jwt', 'token', 'hash', 'sha256', 'sha512', 'uuid', 'regex', 'url', 'encode', 'decode', 'markdown', 'readme', 'diff', 'compare', 'sql', 'query', 'postgres', 'mysql'],
-  text: ['word', 'character', 'count', 'case', 'uppercase', 'lowercase', 'titlecase', 'slug', 'markdown', 'deduplicate', 'sort'],
+  text: ['word', 'character', 'count', 'case', 'uppercase', 'lowercase', 'titlecase', 'slug', 'markdown', 'deduplicate', 'sort', 'translate', 'translator', 'language', 'hindi', 'spanish', 'french', 'arabic'],
   health: ['bmi', 'weight', 'calorie', 'bmr', 'age', 'birthday', 'dob'],
 };
 
@@ -288,6 +288,7 @@ function scoreToolForQuery(tool: Tool, query: string): { score: number; reason: 
   if ((lower.includes('mp4') || lower.includes('frame') || (lower.includes('video') && lower.includes('audio'))) && tool.slug === 'video-audio-extractor') score += 95;
   if ((lower.includes('trim audio') || lower.includes('cut audio') || lower.includes('mp3') || lower.includes('wav')) && tool.slug === 'audio-cutter-converter') score += 95;
   if ((lower.includes('record') || lower.includes('mic') || lower.includes('screen capture')) && tool.slug === 'screen-audio-recorder') score += 95;
+  if ((lower.includes('translate') || lower.includes('translator') || lower.includes('language')) && !lower.includes('pdf') && tool.slug === 'translator') score += 95;
 
   return {
     score,

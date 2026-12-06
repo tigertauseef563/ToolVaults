@@ -49,6 +49,7 @@ import { PdfIntelligenceSuite } from './runners/PdfIntelligenceSuite';
 import { MediaCreatorSuite } from './runners/MediaCreatorSuite';
 import { ImageDevPowerSuite } from './runners/ImageDevPowerSuite';
 import { FinanceStudyPowerSuite } from './runners/FinanceStudyPowerSuite';
+import { LanguageTranslatorTool } from './runners/LanguageTranslatorTool';
 import { INITIAL_TOOLS, isFreeTool } from '../../data/toolsData';
 
 interface ToolDetailPageProps {
@@ -165,6 +166,7 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
     'gst-tax-calculator',
     'flashcard-quiz-maker',
     'currency-converter',
+    'translator',
   ]);
 
   const handleWorkspaceClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -363,6 +365,7 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
     if (slug === 'case-converter') return <TextToolsSuite initialTool="case-converter" />;
     if (slug === 'age-calculator') return <AgeCalculatorTool />;
     if (slug === 'bmi-calculator') return <BmiCalculatorTool />;
+    if (slug === 'translator') return <LanguageTranslatorTool />;
 
     // Universal flexible runner for other tools in catalog
     return (
