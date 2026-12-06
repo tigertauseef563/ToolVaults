@@ -189,7 +189,7 @@ export const UpiQrPaymentModal: React.FC<UpiQrPaymentModalProps> = ({
                 Welcome to {receipt.planName}!
               </h4>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                All 75+ client-side tools, batch queues, and Pro features are now unlocked on your workspace.
+                All 83+ client-side tools, batch queues, and Pro features are now unlocked on your workspace.
               </p>
             </div>
 
@@ -219,7 +219,7 @@ export const UpiQrPaymentModal: React.FC<UpiQrPaymentModalProps> = ({
               onClick={onClose}
               className="px-6 py-3 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/25 inline-flex items-center gap-2 transition-colors"
             >
-              <span>Start Using All 75+ Tools</span>
+              <span>Start Using All 83+ Tools</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

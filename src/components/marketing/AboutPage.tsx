@@ -10,10 +10,10 @@ interface AboutPageProps {
 }
 
 const KPI_METRICS = [
-  { value: '75+', label: 'Browser-Local Tools', detail: '63 Free · 12 Specialist Pro' },
+  { value: '83+', label: 'Browser-Local Tools', detail: 'Every single tool 100% Free to use' },
   { value: '0', label: 'Files Uploaded', detail: 'Strict RAM-only client processing' },
   { value: '8', label: 'Core Suites', detail: 'PDF, Media, Dev, Student & Finance' },
-  { value: '15/day', label: 'Free Daily Passes', detail: 'Plus STUDENT100 30-day Pro access' },
+  { value: '100/day', label: 'Free Daily Passes', detail: 'Plus STUDENT100 30-day Unlimited Pro' },
 ];
 
 const ENGINEERING_PRINCIPLES = [
@@ -175,10 +175,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenTool }) 
 
           <div className="space-y-4 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
             <p>
-              Created by <strong className="text-slate-900 dark:text-white font-semibold">Tauseef Ansari</strong>, ToolVault brings together 75+ practical utilities—from full PDF editing, OCR, and digital signing to YouTube thumbnail & audio tools and developer inspectors—inside one responsive keyboard-first interface.
+              Created by <strong className="text-slate-900 dark:text-white font-semibold">Tauseef Ansari</strong>, ToolVault brings together 83+ practical utilities—from full PDF editing, OCR, and digital signing to SVG/photo filters, PDF invoicing, SQL/diff dev tools, and YouTube audio tools—inside one responsive keyboard-first interface.
             </p>
             <p>
-              Instead of monetizing through intrusive ad networks or selling uploaded file metadata, ToolVault keeps 63 essential utilities free with a generous 15-pass daily allowance, supports students with a full free month via promo code <span className="font-mono font-semibold text-slate-900 dark:text-white">STUDENT100</span>, and funds ongoing engineering through direct PhonePe / UPI QR Pro unlocks.
+              Instead of locking essential tools behind paywalls or selling uploaded file metadata, ToolVault keeps all 83+ utilities open and free with a generous 100-pass daily allowance, supports students with a full free month of Unlimited Pro via promo code <span className="font-mono font-semibold text-slate-900 dark:text-white">STUDENT100</span>, and funds ongoing engineering through optional high-volume Pro Creator &amp; Team upgrades via PhonePe / UPI QR.
             </p>
           </div>
 

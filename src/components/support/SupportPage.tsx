@@ -26,11 +26,11 @@ const FAQS = [
   },
   {
     q: 'Which tools are free vs paid?',
-    a: 'Free Forever includes 63 everyday, creator media & complete PDF tools (including Organize, Edit, Sign, Redact, OCR, Word/Excel/PPTX conversions, Video/Audio Extractors, and Summarizer) with 15 daily passes. Only 12 special Pro utilities—such as YouTube Title & Description Generators, JWT Decoder, Base64, Markdown Live Editor, Hash Generator, and Image Metadata Viewer—unlock with Pro Creator via UPI QR.',
+    a: 'All 83+ PDF, creator media, image, developer, student & finance tools are completely free to use with 100 passes every day (resetting at midnight). Upgrading to Pro Creator or Team via UPI QR removes the 100/day pass cap, boosts file size limits from 25 MB to 500 MB (2 GB on Team), enables 100-file batch ZIP exports, and gives you an ad-free workspace with custom branding.',
   },
   {
     q: 'How does the Vault Assistant work without external APIs?',
-    a: 'The ToolVault Assistant and Workflow Synthesizer run 100% locally in your browser using deterministic semantic intent matching across all 75+ utilities. It requires zero API keys, works offline, and keeps every prompt private on your device.',
+    a: 'The ToolVault Assistant and Workflow Synthesizer run 100% locally in your browser using deterministic semantic intent matching across all 83+ utilities. It requires zero API keys, works offline, and keeps every prompt private on your device.',
   },
   {
     q: 'Can I use ToolVault tools offline?',

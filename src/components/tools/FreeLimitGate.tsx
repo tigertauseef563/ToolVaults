@@ -25,24 +25,25 @@ export const FreeFuelMeterBanner: React.FC<FreeFuelMeterBannerProps> = ({
   onUpgradeClick,
 }) => {
   const { used, limit, remaining } = usage;
+  const pct = limit > 0 ? Math.max(0, Math.min(100, Math.round((remaining / limit) * 100))) : 0;
 
-  let statusTitle = `Full Tank · ${remaining} of ${limit} Free Runs Left Today`;
-  let statusCopy = `${toolName} is running in your local browser. Zero uploads, zero servers.`;
+  let statusTitle = `Full Tank · ${remaining} of ${limit} Free Passes Left Today`;
+  let statusCopy = `All 83+ tools are free to use in your browser. Zero uploads, zero servers.`;
   let accentClass =
     'border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/60 dark:bg-emerald-950/20';
   let barFilledClass = 'bg-emerald-500';
   let badgeClass = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
 
-  if (remaining === 1) {
-    statusTitle = `Running on Fumes · Last 1 Free Pass Left Today`;
-    statusCopy = `One final spark in your daily tank. Go Premium for unlimited runs—no daily pauses.`;
+  if (remaining <= 5) {
+    statusTitle = `Running Low · Last ${remaining} Free Pass${remaining === 1 ? '' : 'es'} Left Today`;
+    statusCopy = `Almost at today’s 100-pass mark for ${toolName}. Upgrade to Pro for unlimited daily runs & 500 MB files.`;
     accentClass =
       'border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/25';
     barFilledClass = 'bg-rose-500';
     badgeClass = 'bg-rose-500/15 text-rose-700 dark:text-rose-300';
-  } else if (remaining <= 5 && remaining > 1) {
+  } else if (remaining <= 25) {
     statusTitle = `Cruising Mode · ${remaining} of ${limit} Free Passes Left`;
-    statusCopy = `You’ve used ${used} pass${used === 1 ? '' : 'es'} today. Upgrade anytime to remove the daily meter.`;
+    statusCopy = `You’ve used ${used} pass${used === 1 ? '' : 'es'} today. Go Pro anytime for unlimited runs & 100-file batches.`;
     accentClass =
       'border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20';
     barFilledClass = 'bg-amber-500';
@@ -57,7 +58,7 @@ export const FreeFuelMeterBanner: React.FC<FreeFuelMeterBannerProps> = ({
       <div className="space-y-2 flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}`}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${badgeClass}`}
           >
             <Gauge className="w-3.5 h-3.5" />
             <span>{statusTitle}</span>
@@ -67,19 +68,19 @@ export const FreeFuelMeterBanner: React.FC<FreeFuelMeterBannerProps> = ({
           </span>
         </div>
 
-        {/* Segment Visual Fuel Bar */}
-        <div className="flex items-center gap-1 max-w-md" aria-label={`${remaining} of ${limit} free passes remaining`}>
-          {Array.from({ length: limit }).map((_, i) => {
-            const isFilled = i < remaining;
-            return (
-              <div
-                key={i}
-                className={`h-2 flex-1 rounded-full transition-all duration-300 ${
-                  isFilled ? barFilledClass : 'bg-slate-200 dark:bg-slate-800'
-                }`}
-              />
-            );
-          })}
+        {/* Smooth 100-Pass Progress Bar */}
+        <div
+          className="h-2 w-full max-w-md rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
+          role="progressbar"
+          aria-valuenow={remaining}
+          aria-valuemin={0}
+          aria-valuemax={limit}
+          aria-label={`${remaining} of ${limit} free passes remaining`}
+        >
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${barFilledClass}`}
+            style={{ width: `${pct}%` }}
+          />
         </div>
 
         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -124,24 +125,23 @@ export const FreeLimitPaywall: React.FC<FreeLimitPaywallProps> = ({
       <div className="relative z-10 max-w-3xl mx-auto space-y-7">
         {/* Eyebrow */}
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 tabular-nums">
             <Flame className="w-3.5 h-3.5 text-rose-400" />
-            <span>Daily Free Tank Empty · {usage.used} / {usage.limit} Runs Used</span>
+            <span>Daily Free Tank Empty · {usage.used} / {usage.limit} Passes Used</span>
           </span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-slate-200">
             <Clock className="w-3 h-3 text-indigo-300" />
-            <span>Next free refill tomorrow at 12:00 AM</span>
+            <span>Next 100 free passes tomorrow at 12:00 AM</span>
           </span>
         </div>
 
-        {/* Unique Story-Driven Copy */}
+        {/* Story-Driven Copy */}
         <div className="text-center space-y-3">
           <h3 className="text-2xl sm:text-4xl font-black tracking-tight text-balance leading-tight">
-            Whoa, Speedrunner! You’ve Outgrown the Free Lane.
+            Power User Detected! You Burned Through All {usage.limit} Daily Passes.
           </h3>
           <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Your {usage.limit} daily free passes gave you a taste—and you hit the finish line right as you opened{' '}
-            <strong className="text-white">{toolName}</strong>. Why sit around waiting 24 hours for tomorrow’s drip when you can own the entire autobahn for less than a chai a day?
+            You ran <strong className="text-white">{toolName}</strong> and the rest of our 83+ free tools hard today. Unlock <strong className="text-white">Pro Creator</strong> for unlimited daily runs, 500 MB file support, 100-file batch queues, and an ad-free studio.
           </p>
         </div>
 
@@ -151,9 +151,9 @@ export const FreeLimitPaywall: React.FC<FreeLimitPaywallProps> = ({
             <div className="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
               <InfinityIcon className="w-4 h-4" />
             </div>
-            <p className="text-xs font-bold text-white">No More Fuel Gauges</p>
+            <p className="text-xs font-bold text-white">Unlimited Daily Runs</p>
             <p className="text-[11px] text-slate-300 leading-relaxed">
-              Run every PDF, image, converter & calculator up to 5,000+ times daily without hitting a pause button.
+              Remove the 100/day pass meter completely—run every PDF, media, dev & finance tool up to 10,000+ times daily.
             </p>
           </div>
 
@@ -161,9 +161,9 @@ export const FreeLimitPaywall: React.FC<FreeLimitPaywallProps> = ({
             <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center">
               <Sparkles className="w-4 h-4" />
             </div>
-            <p className="text-xs font-bold text-white">12 Secret Pro Weapons</p>
+            <p className="text-xs font-bold text-white">Ad-Free + Custom Branding</p>
             <p className="text-[11px] text-slate-300 leading-relaxed">
-              Instant keys to YouTube Title & Description Generators, JWT Decoder, Base64, Hash, Image Metadata & more.
+              Clean zero-ad workspace with custom QR colors, brand watermark presets, and 1-click JSON backups.
             </p>
           </div>
 
@@ -173,7 +173,7 @@ export const FreeLimitPaywall: React.FC<FreeLimitPaywallProps> = ({
             </div>
             <p className="text-xs font-bold text-white">500 MB & 100-File Batches</p>
             <p className="text-[11px] text-slate-300 leading-relaxed">
-              Drop massive PDFs and full image folders straight into browser memory—100% private, zero uploads.
+              Upgrade from 25 MB / 3-file queues to massive 500 MB files and 100-file ZIP batch exports.
             </p>
           </div>
         </div>
@@ -186,7 +186,7 @@ export const FreeLimitPaywall: React.FC<FreeLimitPaywallProps> = ({
             className="w-full sm:w-auto px-6 py-3.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white shadow-lg shadow-indigo-500/30 inline-flex items-center justify-center gap-2 transition-all"
           >
             <QrCode className="w-4 h-4" />
-            <span>Pay via PhonePe / UPI QR &amp; Unlock Forever-Fast Pro (₹349/mo*)</span>
+            <span>Pay via PhonePe / UPI QR &amp; Go Unlimited (₹349/mo*)</span>
           </button>
 
           {onViewPricing && (

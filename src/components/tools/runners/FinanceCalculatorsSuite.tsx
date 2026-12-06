@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Calculator, Percent, TrendingUp, Copy, Check, Table, Coins } from 'lucide-react';
+import { clampNumber } from '../../../utils/numberInput';
 
 interface FinanceCalculatorsSuiteProps {
   initialTool?: 'emi' | 'compound' | 'discount' | 'sip';
@@ -181,10 +182,11 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Monthly SIP Investment</label>
                   <input
                     type="number"
-                    min="100"
+                    min="0"
+                    max="10000000"
                     step="500"
                     value={sipMonthly}
-                    onChange={(e) => setSipMonthly(Math.max(0, Number(e.target.value) || 0))}
+                    onChange={(e) => setSipMonthly(clampNumber(Number(e.target.value) || 0, 0, 10_000_000))}
                     className="w-28 px-2.5 py-1 text-right text-xs font-bold rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 tabular-nums"
                   />
                 </div>
@@ -270,12 +272,12 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
             </div>
 
             {/* Results Sidebar */}
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-4">
-              <div>
+            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-4 min-w-0 overflow-hidden">
+              <div className="min-w-0">
                 <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
                   Projected SIP Maturity
                 </span>
-                <p className="text-3xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
+                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums break-all">
                   {currencySymbol}{sipResult.totalValue.toLocaleString()}
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -284,20 +286,20 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
               </div>
 
               <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-700 tabular-nums">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">Total Invested:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">
+                <div className="flex justify-between items-center gap-2 text-xs">
+                  <span className="text-slate-500 shrink-0">Total Invested:</span>
+                  <span className="font-bold text-slate-900 dark:text-white break-all text-right">
                     {currencySymbol}{sipResult.totalInvested.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">Est. Returns:</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                <div className="flex justify-between items-center gap-2 text-xs">
+                  <span className="text-slate-500 shrink-0">Est. Returns:</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400 break-all text-right">
                     +{currencySymbol}{sipResult.estReturns.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">Wealth Multiplier:</span>
+                <div className="flex justify-between items-center gap-2 text-xs">
+                  <span className="text-slate-500 shrink-0">Wealth Multiplier:</span>
                   <span className="font-bold text-indigo-600 dark:text-indigo-400">
                     {sipResult.totalInvested > 0 ? (sipResult.totalValue / sipResult.totalInvested).toFixed(2) : '0.00'}x
                   </span>
@@ -423,29 +425,29 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-4">
-              <div>
+            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-4 min-w-0 overflow-hidden">
+              <div className="min-w-0">
                 <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Monthly EMI</span>
-                <p className="text-3xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
+                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums break-all">
                   {currencySymbol}{Math.round(emi).toLocaleString()}
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5">Payable per month</p>
               </div>
 
               <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-700 tabular-nums">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">Principal Loan:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{currencySymbol}{loanAmount.toLocaleString()}</span>
+                <div className="flex justify-between items-center gap-2 text-xs">
+                  <span className="text-slate-500 shrink-0">Principal Loan:</span>
+                  <span className="font-bold text-slate-900 dark:text-white break-all text-right">{currencySymbol}{loanAmount.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">Total Interest:</span>
-                  <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                <div className="flex justify-between items-center gap-2 text-xs">
+                  <span className="text-slate-500 shrink-0">Total Interest:</span>
+                  <span className="font-bold text-indigo-600 dark:text-indigo-400 break-all text-right">
                     {currencySymbol}{Math.round(totalInterest).toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500">Total Amount:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">
+                <div className="flex justify-between items-center gap-2 text-xs">
+                  <span className="text-slate-500 shrink-0">Total Amount:</span>
+                  <span className="font-bold text-slate-900 dark:text-white break-all text-right">
                     {currencySymbol}{Math.round(totalPayment).toLocaleString()}
                   </span>
                 </div>
@@ -474,9 +476,10 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
               <input
                 type="number"
                 min="0"
+                max="1000000000"
                 step="500"
                 value={initialPrincipal}
-                onChange={(e) => setInitialPrincipal(Number(e.target.value) || 0)}
+                onChange={(e) => setInitialPrincipal(clampNumber(Number(e.target.value) || 0, 0, 1_000_000_000))}
                 className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
               />
             </div>
@@ -487,9 +490,10 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
               <input
                 type="number"
                 min="0"
+                max="100000000"
                 step="50"
                 value={monthlyContribution}
-                onChange={(e) => setMonthlyContribution(Number(e.target.value) || 0)}
+                onChange={(e) => setMonthlyContribution(clampNumber(Number(e.target.value) || 0, 0, 100_000_000))}
                 className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
               />
             </div>
@@ -503,7 +507,7 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
                 max="50"
                 step="0.5"
                 value={compoundAnnualRate}
-                onChange={(e) => setCompoundAnnualRate(Number(e.target.value) || 0)}
+                onChange={(e) => setCompoundAnnualRate(clampNumber(Number(e.target.value) || 0, 0, 50))}
                 className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
               />
             </div>
@@ -516,32 +520,32 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
                 min="1"
                 max="50"
                 value={investmentYears}
-                onChange={(e) => setInvestmentYears(Number(e.target.value) || 1)}
+                onChange={(e) => setInvestmentYears(clampNumber(Number(e.target.value) || 1, 1, 50))}
                 className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
-            <div className="p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800">
+            <div className="p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 min-w-0 overflow-hidden">
               <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                 Future Portfolio Value
               </span>
-              <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+              <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1 break-all">
                 {currencySymbol}{compoundResult.finalBalance.toLocaleString()}
               </p>
             </div>
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 min-w-0 overflow-hidden">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Principal Invested</span>
-              <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+              <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1 break-all">
                 {currencySymbol}{compoundResult.totalInvested.toLocaleString()}
               </p>
             </div>
-            <div className="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+            <div className="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 min-w-0 overflow-hidden">
               <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                 Total Compound Growth
               </span>
-              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+              <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 break-all">
                 +{currencySymbol}{compoundResult.totalInterest.toLocaleString()}
               </p>
             </div>
@@ -589,9 +593,10 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
               <input
                 type="number"
                 min="0"
+                max="1000000000"
                 step="1"
                 value={originalPrice}
-                onChange={(e) => setOriginalPrice(Number(e.target.value) || 0)}
+                onChange={(e) => setOriginalPrice(clampNumber(Number(e.target.value) || 0, 0, 1_000_000_000))}
                 className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
               />
             </div>
@@ -604,7 +609,7 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
                 min="0"
                 max="100"
                 value={discountPercent}
-                onChange={(e) => setDiscountPercent(Number(e.target.value) || 0)}
+                onChange={(e) => setDiscountPercent(clampNumber(Number(e.target.value) || 0, 0, 100))}
                 className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
               />
             </div>
@@ -615,28 +620,28 @@ export const FinanceCalculatorsSuite: React.FC<FinanceCalculatorsSuiteProps> = (
               <input
                 type="number"
                 min="0"
-                max="30"
+                max="100"
                 value={taxPercent}
-                onChange={(e) => setTaxPercent(Number(e.target.value) || 0)}
+                onChange={(e) => setTaxPercent(clampNumber(Number(e.target.value) || 0, 0, 100))}
                 className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
               />
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center tabular-nums">
-            <div>
+          <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center tabular-nums overflow-hidden">
+            <div className="min-w-0">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Final Price To Pay</span>
-              <p className="text-3xl font-black text-slate-900 dark:text-white mt-1">
+              <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 break-all">
                 {currencySymbol}{finalPrice.toFixed(2)}
               </p>
-              <p className="text-xs text-slate-400 mt-0.5">Includes {currencySymbol}{taxAmount.toFixed(2)} estimated tax</p>
+              <p className="text-xs text-slate-400 mt-0.5 break-all">Includes {currencySymbol}{taxAmount.toFixed(2)} estimated tax</p>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block">
                 Total You Save
               </span>
-              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+              <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 break-all">
                 {currencySymbol}{discountAmount.toFixed(2)} ({discountPercent}% OFF)
               </p>
             </div>

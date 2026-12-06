@@ -1,20 +1,31 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Download, Copy, Check, Wifi, Mail, Phone, Globe } from 'lucide-react';
+import { Download, Copy, Check, Wifi, Mail, Phone, Globe, IndianRupee, MessageCircle } from 'lucide-react';
 import QRCode from 'qrcode';
 import { api } from '../../../services/api';
 import confetti from 'canvas-confetti';
 
 export const QrGeneratorTool: React.FC = () => {
-  const [type, setType] = useState<'url' | 'wifi' | 'vcard' | 'email'>('url');
+  const [type, setType] = useState<'url' | 'upi' | 'wifi' | 'whatsapp' | 'vcard' | 'email'>('url');
   const [content, setContent] = useState('https://toolvault.io');
   const [fgColor, setFgColor] = useState('#0f172a');
   const [bgColor, setBgColor] = useState('#ffffff');
   const [size, setSize] = useState(300);
+  const [ecc, setEcc] = useState<'L' | 'M' | 'Q' | 'H'>('M');
   const [copied, setCopied] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  // UPI Payment states
+  const [upiId, setUpiId] = useState('7310359369@ybl');
+  const [upiName, setUpiName] = useState('ToolVault Merchant');
+  const [upiAmount, setUpiAmount] = useState('');
+  const [upiNote, setUpiNote] = useState('Payment');
+
+  // WhatsApp states
+  const [waPhone, setWaPhone] = useState('+919876543210');
+  const [waMessage, setWaMessage] = useState('Hi! Reaching out from your QR code.');
+
   // WiFi states
-  const [ssid, setSsid] = useState('');
+  const [ssid, setSsid] = useState('Office_Guest_5G');
   const [wifiPass, setWifiPass] = useState('');
   const [encryption, setEncryption] = useState('WPA');
 
@@ -29,6 +40,21 @@ export const QrGeneratorTool: React.FC = () => {
 
   const getPayload = () => {
     if (type === 'url') return content || 'https://toolvault.io';
+    if (type === 'upi') {
+      const params = new URLSearchParams({
+        pa: upiId.trim() || 'merchant@upi',
+        pn: upiName.trim() || 'Merchant',
+        cu: 'INR',
+      });
+      if (upiAmount.trim()) params.set('am', upiAmount.trim());
+      if (upiNote.trim()) params.set('tn', upiNote.trim());
+      return `upi://pay?${params.toString()}`;
+    }
+    if (type === 'whatsapp') {
+      const digits = waPhone.replace(/[^\d]/g, '');
+      const q = waMessage.trim() ? `?text=${encodeURIComponent(waMessage.trim())}` : '';
+      return `https://wa.me/${digits}${q}`;
+    }
     if (type === 'wifi') {
       return `WIFI:S:${ssid};T:${encryption};P:${wifiPass};;`;
     }
@@ -43,7 +69,6 @@ export const QrGeneratorTool: React.FC = () => {
 
   const payload = getPayload();
 
-  // Render real ISO-compliant scannable QR code onto Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -53,7 +78,7 @@ export const QrGeneratorTool: React.FC = () => {
       {
         width: size,
         margin: 2,
-        errorCorrectionLevel: 'M',
+        errorCorrectionLevel: ecc,
         color: {
           dark: fgColor,
           light: bgColor,
@@ -63,7 +88,7 @@ export const QrGeneratorTool: React.FC = () => {
         if (err) console.error('QR generation error:', err);
       }
     );
-  }, [payload, fgColor, bgColor, size]);
+  }, [payload, fgColor, bgColor, size, ecc]);
 
   const handleDownloadPng = () => {
     const canvas = canvasRef.current;
@@ -80,7 +105,7 @@ export const QrGeneratorTool: React.FC = () => {
       toolName: 'QR Code Generator',
       toolSlug: 'qr-generator',
       status: 'completed',
-      details: `Generated scannable PNG QR code for: ${payload.slice(0, 40)}`,
+      details: `Generated scannable ${type.toUpperCase()} PNG QR code`,
     });
   };
 
@@ -89,7 +114,7 @@ export const QrGeneratorTool: React.FC = () => {
       const svg = await QRCode.toString(payload, {
         type: 'svg',
         margin: 2,
-        errorCorrectionLevel: 'M',
+        errorCorrectionLevel: ecc,
         color: { dark: fgColor, light: bgColor },
       });
       const blob = new Blob([svg], { type: 'image/svg+xml' });
@@ -104,7 +129,7 @@ export const QrGeneratorTool: React.FC = () => {
         toolName: 'QR Code Generator',
         toolSlug: 'qr-generator',
         status: 'completed',
-        details: `Exported vector SVG QR code for: ${payload.slice(0, 40)}`,
+        details: `Exported vector ${type.toUpperCase()} SVG QR code`,
       });
     } catch {}
   };
@@ -119,9 +144,7 @@ export const QrGeneratorTool: React.FC = () => {
           setCopied(true);
           setTimeout(() => setCopied(false), 2000);
           return;
-        } catch {
-          // fallback to text
-        }
+        } catch {}
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         try {
@@ -140,7 +163,9 @@ export const QrGeneratorTool: React.FC = () => {
         <div className="flex flex-wrap gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700">
           {[
             { id: 'url', label: 'URL / Text', icon: Globe },
+            { id: 'upi', label: 'UPI Pay QR', icon: IndianRupee },
             { id: 'wifi', label: 'WiFi Network', icon: Wifi },
+            { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
             { id: 'vcard', label: 'Contact Card', icon: Phone },
             { id: 'email', label: 'Email', icon: Mail },
           ].map((item) => {
@@ -150,7 +175,7 @@ export const QrGeneratorTool: React.FC = () => {
               <button
                 key={item.id}
                 id={`qr-tab-${item.id}`}
-                onClick={() => setType(item.id as any)}
+                onClick={() => setType(item.id as typeof type)}
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
                   active
                     ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
@@ -178,6 +203,77 @@ export const QrGeneratorTool: React.FC = () => {
                 placeholder="https://yourwebsite.com or any raw text..."
                 className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 focus:outline-indigo-500 text-slate-900 dark:text-white"
               />
+            </div>
+          )}
+
+          {type === 'upi' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">UPI ID (VPA)</label>
+                <input
+                  type="text"
+                  value={upiId}
+                  onChange={(e) => setUpiId(e.target.value)}
+                  placeholder="name@ybl or name@okaxis"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Payee Name</label>
+                <input
+                  type="text"
+                  value={upiName}
+                  onChange={(e) => setUpiName(e.target.value)}
+                  placeholder="Shop or Person Name"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fixed Amount (₹ optional)</label>
+                <input
+                  type="number"
+                  value={upiAmount}
+                  onChange={(e) => setUpiAmount(e.target.value)}
+                  placeholder="Leave empty for any amount"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Transaction Note</label>
+                <input
+                  type="text"
+                  value={upiNote}
+                  onChange={(e) => setUpiNote(e.target.value)}
+                  placeholder="Order / Service note"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+          )}
+
+          {type === 'whatsapp' && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  WhatsApp Phone (with country code)
+                </label>
+                <input
+                  type="tel"
+                  value={waPhone}
+                  onChange={(e) => setWaPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Pre-filled Message</label>
+                <textarea
+                  rows={2}
+                  value={waMessage}
+                  onChange={(e) => setWaMessage(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                />
+              </div>
             </div>
           )}
 
@@ -286,8 +382,8 @@ export const QrGeneratorTool: React.FC = () => {
             </div>
           )}
 
-          {/* Styling, Resolution & Color Pickers */}
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Styling, Resolution & Error Correction */}
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div>
               <label htmlFor="qr-fg-color" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Pattern Color
@@ -306,7 +402,7 @@ export const QrGeneratorTool: React.FC = () => {
 
             <div>
               <label htmlFor="qr-bg-color" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Background Color
+                Background
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -330,9 +426,26 @@ export const QrGeneratorTool: React.FC = () => {
                 onChange={(e) => setSize(Number(e.target.value))}
                 className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
               >
-                <option value={240}>240 × 240 px</option>
-                <option value={300}>300 × 300 px</option>
-                <option value={512}>512 × 512 px</option>
+                <option value={240}>240 × 240</option>
+                <option value={300}>300 × 300</option>
+                <option value={512}>512 × 512</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="qr-ecc-select" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Error Recovery
+              </label>
+              <select
+                id="qr-ecc-select"
+                value={ecc}
+                onChange={(e) => setEcc(e.target.value as 'L' | 'M' | 'Q' | 'H')}
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+              >
+                <option value="L">Low (7%)</option>
+                <option value="M">Medium (15%)</option>
+                <option value="Q">Quartile (25%)</option>
+                <option value="H">High (30%)</option>
               </select>
             </div>
           </div>
@@ -374,7 +487,7 @@ export const QrGeneratorTool: React.FC = () => {
           </div>
 
           <p className="text-[11px] text-slate-400">
-            ISO/IEC 18004 scannable QR code. Point any phone camera to test.
+            ISO/IEC 18004 scannable QR code. Scan with PhonePe, GPay, or phone camera.
           </p>
         </div>
       </div>

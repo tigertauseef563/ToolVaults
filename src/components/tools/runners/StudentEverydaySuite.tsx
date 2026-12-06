@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, RotateCcw, Volume2, Sparkles, Percent, ArrowRightLeft, FileText, Youtube, Copy, Check } from 'lucide-react';
 import { api } from '../../../services/api';
 import confetti from 'canvas-confetti';
+import { clampNumber } from '../../../utils/numberInput';
 
 interface StudentEverydaySuiteProps {
   initialTool?: 'pomodoro' | 'percentage' | 'units' | 'wordcounter' | 'youtube';
@@ -237,14 +238,14 @@ export const StudentEverydaySuite: React.FC<StudentEverydaySuiteProps> = ({ init
       {/* 2. Percentage Calculator */}
       {activeTab === 'percentage' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 min-w-0 overflow-hidden">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">What is X% of Y?</h3>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <input
                 id="pct-val-x"
                 type="number"
                 value={pctX}
-                onChange={(e) => setPctX(Number(e.target.value))}
+                onChange={(e) => setPctX(clampNumber(Number(e.target.value) || 0, -100_000, 100_000))}
                 className="w-24 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
               />
               <span className="text-xs text-slate-400">% of</span>
@@ -252,36 +253,36 @@ export const StudentEverydaySuite: React.FC<StudentEverydaySuiteProps> = ({ init
                 id="pct-val-y"
                 type="number"
                 value={pctY}
-                onChange={(e) => setPctY(Number(e.target.value))}
-                className="w-28 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                onChange={(e) => setPctY(clampNumber(Number(e.target.value) || 0, -999_999_999_999, 999_999_999_999))}
+                className="w-32 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
               />
             </div>
-            <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 font-bold text-lg">
+            <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 font-bold text-lg break-all tabular-nums">
               = {((pctX / 100) * pctY).toFixed(2)}
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 min-w-0 overflow-hidden">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Percentage Increase / Decrease</h3>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs text-slate-400">From</span>
               <input
                 id="diff-val-from"
                 type="number"
                 value={diffFrom}
-                onChange={(e) => setDiffFrom(Number(e.target.value))}
-                className="w-24 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                onChange={(e) => setDiffFrom(clampNumber(Number(e.target.value) || 0, -999_999_999_999, 999_999_999_999))}
+                className="w-28 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
               />
               <span className="text-xs text-slate-400">To</span>
               <input
                 id="diff-val-to"
                 type="number"
                 value={diffTo}
-                onChange={(e) => setDiffTo(Number(e.target.value))}
+                onChange={(e) => setDiffTo(clampNumber(Number(e.target.value) || 0, -999_999_999_999, 999_999_999_999))}
                 className="w-28 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
               />
             </div>
-            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-bold text-lg">
+            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-bold text-lg break-all tabular-nums">
               {diffFrom !== 0 ? (
                 <>
                   {(((diffTo - diffFrom) / diffFrom) * 100).toFixed(2)}%
@@ -318,13 +319,13 @@ export const StudentEverydaySuite: React.FC<StudentEverydaySuiteProps> = ({ init
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <label htmlFor="unit-convert-input" className="text-xs font-semibold text-slate-500">Input Value</label>
               <input
                 id="unit-convert-input"
                 type="number"
                 value={unitVal}
-                onChange={(e) => setUnitVal(Number(e.target.value))}
+                onChange={(e) => setUnitVal(clampNumber(Number(e.target.value) || 0, -999_999_999_999, 999_999_999_999))}
                 className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base font-bold"
               />
               <select
@@ -339,9 +340,9 @@ export const StudentEverydaySuite: React.FC<StudentEverydaySuiteProps> = ({ init
               </select>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <span className="text-xs font-semibold text-slate-500">Converted Result</span>
-              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 text-indigo-600 dark:text-indigo-400 text-base font-bold truncate">
+              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 text-indigo-600 dark:text-indigo-400 text-base font-bold truncate tabular-nums">
                 {convertUnits()}
               </div>
               <select

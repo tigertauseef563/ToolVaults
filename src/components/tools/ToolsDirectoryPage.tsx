@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, Filter, SlidersHorizontal, Grid, List, Sparkles, X, Heart, Gauge, Crown } from 'lucide-react';
-import { INITIAL_TOOLS, FREE_TOOL_SLUGS, PRO_TOOL_SLUGS, isFreeTool } from '../../data/toolsData';
+import { INITIAL_TOOLS, FREE_TOOL_SLUGS, isFreeTool } from '../../data/toolsData';
 import { CATEGORIES } from '../../data/categoriesData';
 import { ToolCard } from './ToolCard';
 import { ToolCategory, Tool } from '../../types';
@@ -102,7 +102,7 @@ export const ToolsDirectoryPage: React.FC<ToolsDirectoryPageProps> = ({
             Tools Directory
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Discover and run over 75+ fast, client-side tools for all daily tasks.
+            Discover and run over 83+ fast, client-side tools for all daily tasks.
           </p>
         </div>
 
@@ -194,19 +194,7 @@ export const ToolsDirectoryPage: React.FC<ToolsDirectoryPageProps> = ({
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${tierFilter === 'free' ? 'bg-emerald-600' : 'border border-slate-300 dark:border-slate-600'}`}></span>
-                Free Forever ({FREE_TOOL_SLUGS.length})
-              </button>
-
-              <button
-                onClick={() => { setTierFilter(tierFilter === 'pro' ? 'all' : 'pro'); setFavoritesOnly(false); }}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left ${
-                  tierFilter === 'pro'
-                    ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${tierFilter === 'pro' ? 'bg-amber-500' : 'border border-slate-300 dark:border-slate-600'}`}></span>
-                Pro Specials ({PRO_TOOL_SLUGS.length})
+                All Free Tools ({FREE_TOOL_SLUGS.length})
               </button>
 
               <button
@@ -251,10 +239,10 @@ export const ToolsDirectoryPage: React.FC<ToolsDirectoryPageProps> = ({
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
               {isPaidMember
-                ? 'All 75+ tools & 5,000+ daily runs unlocked on your workspace.'
+                ? 'Unlimited daily runs, 500 MB files & 100-file batches unlocked on your workspace.'
                 : dailyUsage.remaining === 0
-                ? `Your ${dailyUsage.limit} free passes ran dry today! Refuel unlimited runs + 12 Pro weapons via UPI QR.`
-                : `Free plan gives ${dailyUsage.limit} passes/day (${dailyUsage.remaining} left). Go Pro from ₹349/mo* for unlimited fuel.`}
+                ? `All ${dailyUsage.limit} free passes used today! Upgrade to Pro for unlimited runs, 500 MB files & ad-free studio.`
+                : `All 83+ tools are free (${dailyUsage.remaining}/${dailyUsage.limit} passes left today). Go Pro from ₹349/mo* for unlimited scale.`}
             </p>
             {!isPaidMember && (
               <button

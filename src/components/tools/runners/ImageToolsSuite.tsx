@@ -11,7 +11,8 @@ import {
   Sparkles,
   Info,
   ShieldCheck,
-  Maximize2
+  Maximize2,
+  Wand2
 } from 'lucide-react';
 import { api } from '../../../services/api';
 
@@ -69,6 +70,57 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
     setTimeout(() => setCopied(null), 2000);
   };
 
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+  const inspectBinaryMetadata = async (file: File, w: number, h: number) => {
+    const buf = await file.slice(0, 65536).arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let bitDepth = '24-bit RGB (8 bpc)';
+    let exifDetected = 'None / Stripped';
+
+    // PNG IHDR parser (bytes 16..28)
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+      const depth = bytes[24];
+      const colorType = bytes[25];
+      const colorMap: Record<number, string> = {
+        0: 'Grayscale',
+        2: 'Truecolor RGB',
+        3: 'Indexed Palette',
+        4: 'Grayscale + Alpha',
+        6: 'RGBA (Transparency)',
+      };
+      bitDepth = `${depth}-bit ${colorMap[colorType] || 'PNG'}`;
+    } else if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+      // JPEG APP1 / EXIF marker scan
+      for (let i = 2; i < bytes.length - 6; i++) {
+        if (bytes[i] === 0xff && bytes[i + 1] === 0xe1) {
+          const header = String.fromCharCode(bytes[i + 4], bytes[i + 5], bytes[i + 6], bytes[i + 7]);
+          if (header === 'Exif') {
+            exifDetected = 'EXIF APP1 Block Present';
+            break;
+          }
+        }
+      }
+      bitDepth = '8-bit YCbCr JPEG';
+    }
+
+    const divisor = gcd(w, h) || 1;
+    const megapixels = ((w * h) / 1_000_000).toFixed(2);
+    const uncompressedMb = ((w * h * 4) / (1024 * 1024)).toFixed(2);
+
+    return [
+      { key: 'File Name', value: file.name },
+      { key: 'Dimensions', value: `${w} × ${h} px (${megapixels} MP)` },
+      { key: 'Exact Aspect Ratio', value: `${w / divisor}:${h / divisor} (${(w / h).toFixed(2)}:1)` },
+      { key: 'File Size', value: `${(file.size / 1024).toFixed(1)} KB (${file.size.toLocaleString()} B)` },
+      { key: 'MIME & Color Depth', value: `${file.type || 'image/unknown'} · ${bitDepth}` },
+      { key: 'EXIF Header Scan', value: exifDetected },
+      { key: 'Uncompressed RAM', value: `~${uncompressedMb} MB (RGBA)` },
+      { key: 'Orientation', value: w > h ? 'Landscape' : h > w ? 'Portrait' : 'Square' },
+      { key: 'Last Modified', value: new Date(file.lastModified).toLocaleString() },
+    ];
+  };
+
   const handleFileSelect = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const file = files[0];
@@ -76,7 +128,7 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
 
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       setSourceImage({
         file,
         name: file.name,
@@ -84,7 +136,7 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
         width: img.naturalWidth,
         height: img.naturalHeight,
         size: file.size,
-        type: file.type
+        type: file.type,
       });
       setResizeWidth(img.naturalWidth);
       setResizeHeight(img.naturalHeight);
@@ -93,21 +145,37 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
       setConvertedUrl(null);
       setCroppedUrl(null);
 
-      // Extract basic and EXIF metadata
-      const meta = [
-        { key: 'File Name', value: file.name },
-        { key: 'Original Dimensions', value: `${img.naturalWidth} × ${img.naturalHeight} px` },
-        { key: 'Aspect Ratio', value: (img.naturalWidth / img.naturalHeight).toFixed(2) + ':1' },
-        { key: 'File Size', value: (file.size / 1024).toFixed(1) + ' KB' },
-        { key: 'MIME Type', value: file.type || 'image/unknown' },
-        { key: 'Last Modified', value: new Date(file.lastModified).toLocaleString() },
-        { key: 'Color Space', value: 'sRGB Standard 24-bit TrueColor' },
-        { key: 'EXIF Exposure Mode', value: 'Auto Exposure (Standard)' },
-        { key: 'Resolution Density', value: '72 DPI (Screen Rendering)' }
-      ];
+      const meta = await inspectBinaryMetadata(file, img.naturalWidth, img.naturalHeight);
       setMetadataList(meta);
     };
     img.src = url;
+  };
+
+  const loadSampleImage = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 800;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const grad = ctx.createLinearGradient(0, 0, 1280, 800);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.55, '#4338ca');
+    grad.addColorStop(1, '#06b6d4');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1280, 800);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 52px sans-serif';
+    ctx.fillText('ToolVault Image Studio', 90, 380);
+    ctx.font = '26px sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillText('1280 × 800 Sample · Resize, Crop, Convert & Inspect', 90, 435);
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const file = new File([blob], 'toolvault-sample.png', { type: 'image/png' });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      handleFileSelect(dt.files);
+    }, 'image/png');
   };
 
   // Resizer dimension changes with aspect ratio lock
@@ -349,6 +417,17 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
               <p className="text-xs text-slate-400 mt-1">
                 Supports PNG, JPG, WebP, SVG, GIF up to 50MB (Processed 100% locally in your browser)
               </p>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  loadSampleImage();
+                }}
+                className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
+              >
+                <Wand2 className="w-3.5 h-3.5 text-indigo-500" />
+                Load Sample Image
+              </button>
             </div>
           </div>
         ) : (

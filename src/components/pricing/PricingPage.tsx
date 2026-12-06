@@ -128,11 +128,11 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onPlanSelected }) => {
         </p>
 
         <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-          Free for quick pit stops. Built to unlock when you fly.
+          All 83+ tools free. Upgrade only when you need unlimited scale.
         </h1>
 
         <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-          Take 63 browser-local, media &amp; PDF tools for a spin with <strong>15 free passes every day</strong>. Ready to remove the daily fuel gauge and unlock all 12 secret Pro utilities? Scan the PhonePe / UPI QR and go unlimited in 10 seconds.
+          Use every single PDF, media, image, dev, student &amp; finance tool free with <strong>100 passes every day</strong>. Need unlimited daily runs, 500 MB large files, 100-file batch ZIP exports, and an ad-free studio? Unlock Pro via PhonePe / UPI QR in 10 seconds.
         </p>
 
         {/* Billing Toggle + Promo Input */}

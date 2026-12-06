@@ -72,7 +72,7 @@ const ENGINE_SPECS: EngineSpec[] = [
       { name: 'YouTube Thumbnail Downloader', slug: 'yt-thumbnail-downloader', note: 'Grab max-res 1280x720 frames', tier: 'Free' },
       { name: 'Video to Audio Extractor', slug: 'video-audio-extractor', note: 'Strip WAV audio from local video', tier: 'Free' },
       { name: 'Audio Cutter & Converter', slug: 'audio-cutter-converter', note: 'Precise waveform clip trimming', tier: 'Free' },
-      { name: 'YouTube Title Generator', slug: 'youtube-title-generator', note: 'Structured creator hook formulas', tier: 'Pro' },
+      { name: 'YouTube Title Generator', slug: 'youtube-title-generator', note: 'Structured creator hook formulas', tier: 'Free' },
     ],
   },
   {
@@ -81,7 +81,7 @@ const ENGINE_SPECS: EngineSpec[] = [
     headline: 'Inspect JWT payloads, compute hashes, and validate payloads completely offline.',
     summary:
       'Never paste production bearer tokens, API secrets, or proprietary schemas into third-party ad-supported websites again.',
-    metricValue: '12',
+    metricValue: '11',
     metricUnit: 'Developer & Encoding Utilities',
     runtimeTech: 'Web Crypto API · Strict Local Sandbox',
     categorySlug: 'developer',
@@ -92,9 +92,9 @@ const ENGINE_SPECS: EngineSpec[] = [
     ],
     featuredTools: [
       { name: 'JSON Formatter & Validator', slug: 'json-formatter', note: 'Pretty-print & catch syntax errors', tier: 'Free' },
-      { name: 'JWT Decoder', slug: 'jwt-decoder', note: 'Local header & claims inspection', tier: 'Pro' },
-      { name: 'Hash Generator', slug: 'hash-generator', note: 'Web Crypto SHA digests', tier: 'Pro' },
-      { name: 'Markdown Live Editor', slug: 'markdown-previewer', note: 'Split preview + clean HTML export', tier: 'Pro' },
+      { name: 'JWT Decoder', slug: 'jwt-decoder', note: 'Local header & claims inspection', tier: 'Free' },
+      { name: 'Hash Generator', slug: 'hash-generator', note: 'Web Crypto SHA digests', tier: 'Free' },
+      { name: 'Markdown Live Editor', slug: 'markdown-previewer', note: 'Split preview + clean HTML export', tier: 'Free' },
     ],
   },
   {
@@ -110,7 +110,7 @@ const ENGINE_SPECS: EngineSpec[] = [
     highlights: [
       'Ctrl+K command palette matches natural descriptions like "shrink invoice pdf"',
       'Save custom multi-step workflows and export/import JSON workspace backups',
-      '63 everyday utilities free with 15 daily passes; 12 specialist Pro tools unlocked via UPI',
+      'All 83+ tools free with 100 daily passes; Pro removes limits & unlocks 500 MB batches',
     ],
     featuredTools: [
       { name: 'Image Compressor', slug: 'image-compressor', note: 'Target KB quality slider', tier: 'Free' },
@@ -132,19 +132,19 @@ const ARCHITECTURE_CHAPTERS = [
     number: '02.',
     title: 'Instant Keyboard Discovery',
     metric: '< 10ms Lookup',
-    body: 'Press Ctrl+K anywhere in the workspace to jump directly to any of 75+ tools, browse 8 categories, or trigger Vault AI intent recommendations without loading external scripts.',
+    body: 'Press Ctrl+K anywhere in the workspace to jump directly to any of 83+ tools, browse 8 categories, or trigger Vault AI intent recommendations without loading external scripts.',
   },
   {
     number: '03.',
-    title: 'Fair Free Tier & Student Access',
-    metric: '15 Passes / Day',
-    body: '63 core PDF, media, image, student, and finance tools remain free forever with 15 passes per day resetting at midnight. Students can apply code STUDENT100 for 1 free month of Pro.',
+    title: 'All 83+ Tools Free · 100 Daily Passes',
+    metric: '100 Passes / Day',
+    body: 'Every single PDF, media, image, developer, student, and finance tool is free to use with 100 passes per day resetting at midnight. Students can apply code STUDENT100 for 1 free month of Unlimited Pro.',
   },
   {
     number: '04.',
-    title: 'Direct UPI Unlock & Workspace Portability',
-    metric: '5,000+ Pro Runs',
-    body: 'Pro Creator removes daily limits, raises file caps to 500 MB, and unlocks all 12 specialist creator/dev tools via instant PhonePe / UPI QR confirmation—no recurring card lock-in.',
+    title: 'Pro Scale & Workspace Portability',
+    metric: '500 MB · 100 Batches',
+    body: 'Pro Creator removes the 100/day pass cap, raises single-file caps to 500 MB, enables 100-file batch ZIP exports, and delivers an ad-free studio via instant PhonePe / UPI QR confirmation.',
   },
 ];
 
@@ -161,7 +161,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate, onOpenTo
         <div className="lg:col-span-6 flex flex-col justify-between py-2 space-y-8">
           <div className="space-y-5">
             <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-              Platform Capabilities · 75+ Local Utilities
+              Platform Capabilities · 83+ Local Utilities
             </p>
             <h1
               className="font-bold tracking-tight text-slate-900 dark:text-white text-balance leading-[1.08]"
@@ -181,7 +181,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate, onOpenTo
                 onClick={() => onNavigate('tools')}
                 className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3.5 rounded-xl shadow-sm transition-colors"
               >
-                <span>Explore All 75+ Tools</span>
+                <span>Explore All 83+ Tools</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -195,8 +195,8 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate, onOpenTo
 
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-6">
               <div>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">63</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Free Forever Tools</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">83+</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">All Free to Use</p>
               </div>
               <div>
                 <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">0 KB</p>
@@ -354,7 +354,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate, onOpenTo
               onClick={() => onNavigate('tools')}
               className="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
             >
-              Open Full 75+ Tool Directory
+              Open Full 83+ Tool Directory
             </button>
           </div>
         </div>
@@ -399,7 +399,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate, onOpenTo
               </div>
               <div>
                 <p className="font-semibold text-slate-900 dark:text-white">Image Studio</p>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">5 canvas tools</p>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">7 canvas tools</p>
               </div>
               <div>
                 <p className="font-semibold text-slate-900 dark:text-white">Audio & Video</p>
@@ -407,7 +407,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate, onOpenTo
               </div>
               <div>
                 <p className="font-semibold text-slate-900 dark:text-white">Dev & Finance</p>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">19 calculators & encoders</p>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">19 utilities & invoices</p>
               </div>
             </div>
           </div>
@@ -421,7 +421,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate, onOpenTo
               </div>
               <h3 className="text-xl font-bold">1 Month Pro Free with STUDENT100</h3>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Students can unlock all 12 Pro tools, 5,000+ daily runs, and 500 MB batch limits free for 30 days—no credit card required.
+                Students unlock unlimited daily runs, 500 MB large files, and 100-file batch queues free for 30 days—no credit card required.
               </p>
             </div>
             <button
@@ -528,10 +528,10 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate, onOpenTo
       <section className="bg-slate-900 dark:bg-slate-900 border border-slate-800 rounded-2xl p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 text-white">
         <div className="space-y-3 max-w-2xl">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance">
-            Start with 63 free browser tools right now—no sign-up required.
+            Start with all 83+ browser tools free right now—no sign-up required.
           </h2>
           <p className="text-sm sm:text-base text-slate-300">
-            Enjoy 15 free tool passes every day or unlock unlimited runs, 500 MB file support, and all 12 Pro creator & developer tools via UPI QR.
+            Enjoy 100 free tool passes every day or upgrade via UPI QR for unlimited runs, 500 MB file support, 100-file batch exports, and an ad-free workspace.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">

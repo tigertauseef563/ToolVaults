@@ -140,17 +140,17 @@ export default function App() {
   useEffect(() => {
     const viewMeta: Record<ViewMode, { title: string; description: string }> = {
       home: {
-        title: 'ToolVault – 75+ Browser PDF, Media & Developer Tools',
+        title: 'ToolVault – 83+ Browser PDF, Media & Developer Tools',
         description:
-          'Process PDFs, resize images, extract audio, decode JWTs, and calculate finances 100% locally in your browser with ToolVault.',
+          'Process PDFs, resize images, extract audio, decode JWTs, generate invoices, and calculate finances 100% locally in your browser with ToolVault.',
       },
       tools: {
         title:
           selectedCategory && selectedCategory !== 'all'
             ? `${selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1)} Tools – ToolVault`
-            : 'All 75+ Browser Tools Directory – ToolVault',
+            : 'All 83+ Browser Tools Directory – ToolVault',
         description:
-          'Browse 75+ fast, zero-upload utilities across PDF editing, creator media, image optimization, coding, and student calculators.',
+          'Browse 83+ fast, zero-upload utilities across PDF editing, creator media, image optimization, coding, invoicing, and student calculators.',
       },
       'tool-detail': {
         title: 'Utility Tool – ToolVault',
@@ -174,11 +174,11 @@ export default function App() {
       },
       pricing: {
         title: 'Pricing Plans & Student Access – ToolVault',
-        description: 'Start free with 63 tools (15 passes/day), claim STUDENT100 for 1 free month, or unlock Pro via UPI QR.',
+        description: 'Use all 83+ tools free with 100 passes/day, claim STUDENT100 for 1 free month, or unlock unlimited Pro scale via UPI QR.',
       },
       features: {
         title: 'Features & Browser Architecture – ToolVault',
-        description: 'Discover how ToolVault runs 75+ PDF, media, developer, and productivity tools 100% inside your browser.',
+        description: 'Discover how ToolVault runs 83+ PDF, media, developer, and productivity tools 100% inside your browser.',
       },
       about: {
         title: 'About Us – ToolVault',
@@ -268,7 +268,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <FavoritesProvider>
-          <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+          <div className="min-h-screen overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
             {/* Top Navigation */}
             <Navbar
               currentView={currentView}

@@ -169,7 +169,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   : 'Welcome back to your workspace.'}
               </h1>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Access 75+ browser-native tools, saved workflows, and activity history with complete zero-upload privacy.
+                Access 83+ browser-native tools, saved workflows, and activity history with complete zero-upload privacy.
               </p>
             </div>
 
@@ -403,7 +403,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         }`}
                       >
                         <p className="text-xs font-bold text-slate-900 dark:text-white">Free Forever</p>
-                        <p className="text-[11px] text-slate-500">₹0 &middot; 63 free tools</p>
+                        <p className="text-[11px] text-slate-500">₹0 &middot; All 83+ tools (100/day)</p>
                       </button>
                       <button
                         type="button"

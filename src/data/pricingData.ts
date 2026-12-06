@@ -4,26 +4,25 @@ export const INITIAL_PLANS: PricingPlan[] = [
   {
     id: 'free',
     name: 'Free Forever',
-    tagline: '63 everyday, creator media & complete PDF browser utilities for students, creators, and daily work.',
+    tagline: 'Every single one of our 83+ PDF, media, image, dev, student & finance tools—with 100 free passes every day.',
     priceMonthly: 0,
     priceYearly: 0,
-    savingsNote: 'No credit card required · 63 tools included',
+    savingsNote: 'No card or sign-up required · All 83+ tools open',
     trialDays: 0,
-    ctaLabel: 'Start Free',
+    ctaLabel: 'Start Using Free',
     features: [
-      'Access to 63 free client-side, media & full PDF suite tools',
-      '15 free tool passes per day (resets every midnight)',
-      'Image compress/resize & PDF merge included',
-      'Smart offline search & Vault Assistant (10/day)',
-      'Up to 2 saved custom workflows',
-      'Local favorites & execution history',
-      'Zero ads, zero watermarks, zero uploads'
+      'Full access to all 83+ PDF, media, dev, student & finance tools',
+      '100 free tool passes every day (resets automatically at midnight)',
+      'Process files up to 25 MB & 3 files per batch',
+      '25 Smart Vault AI searches per day & up to 3 saved workflows',
+      '100% browser-local execution — zero file uploads to servers',
+      'Local favorites, custom flashcard decks & execution history'
     ],
     limits: {
-      dailyExecutions: 15,
+      dailyExecutions: 100,
       maxFileSizeMb: 25,
-      aiRequestsPerDay: 10,
-      maxWorkflows: 2,
+      aiRequestsPerDay: 25,
+      maxWorkflows: 3,
       batchProcessing: false,
       prioritySupport: false
     }
@@ -31,28 +30,28 @@ export const INITIAL_PLANS: PricingPlan[] = [
   {
     id: 'pro',
     name: 'Pro Creator',
-    tagline: 'Built for power users, freelancers, and creators handling large batches daily.',
+    tagline: 'Built for heavy daily creators, engineers, and freelancers needing unlimited passes, 500 MB files & 100-file batches.',
     priceMonthly: 499,
     priceYearly: 4188,
     featured: true,
-    badge: 'Best Value · Save 30%',
+    badge: 'Unlimited Scale · Save 30%',
     savingsNote: '₹349/mo billed annually · Instant UPI unlock',
     trialDays: 0,
-    ctaLabel: 'Unlock Pro via UPI QR',
+    ctaLabel: 'Go Unlimited via UPI QR',
     features: [
-      'Full access to all 75+ tools (unlocks 12 special Pro tools)',
-      '5,000 daily tool runs & batch queues up to 100 files',
-      'Large PDF & media processing up to 500 MB',
-      'Unlimited custom workflows & JSON recipe export',
-      'Custom QR & barcode brand color presets',
-      'One-click workspace backup & restore (JSON)',
+      'Unlimited daily runs across all 83+ tools (removes 100/day cap)',
+      '20x larger file cap: process PDFs, video & audio up to 500 MB',
+      'High-speed batch engine: up to 100 files + 1-click ZIP export',
+      'Unlimited saved workflows, JSON recipe exports & Vault AI (500/day)',
+      'Custom brand presets for PDF Invoices, Watermarks, QR & Barcodes',
+      'Clean ad-free workspace + 1-click workspace JSON backup & restore',
       '30-day unconditional money-back guarantee'
     ],
     limits: {
-      dailyExecutions: 5000,
+      dailyExecutions: 10000,
       maxFileSizeMb: 500,
       aiRequestsPerDay: 500,
-      maxWorkflows: 100,
+      maxWorkflows: 200,
       batchProcessing: true,
       prioritySupport: true
     }
@@ -60,7 +59,7 @@ export const INITIAL_PLANS: PricingPlan[] = [
   {
     id: 'team',
     name: 'Team & Studio',
-    tagline: 'Shared workspaces, 5 seats included, and compliance-ready audit exports.',
+    tagline: 'Shared team workflows, 5 seats included, 2 GB mega-files, white-label exports, and audit logs.',
     priceMonthly: 1499,
     priceYearly: 12540,
     badge: 'Includes 5 Seats',
@@ -68,16 +67,16 @@ export const INITIAL_PLANS: PricingPlan[] = [
     trialDays: 0,
     ctaLabel: 'Unlock Team via UPI QR',
     features: [
-      'Everything in Pro Creator',
-      '5 team member seats included',
-      'Shared team workflow template library',
-      'Role-based access controls & Admin Console',
-      'Exportable CSV & JSON audit logs',
-      'White-label exports with zero ToolVault branding',
+      'Everything in Pro Creator with zero daily caps across 5 seats',
+      'Massive 2 GB local file support & unlimited multi-file batch queues',
+      'Shared team workflow template library & reusable presets',
+      'Role-based access controls (RBAC) & Admin Console',
+      'Exportable CSV & JSON compliance audit logs',
+      'White-label PDF & Invoice exports with zero ToolVault branding',
       'Priority onboarding & dedicated support SLA'
     ],
     limits: {
-      dailyExecutions: 50000,
+      dailyExecutions: 100000,
       maxFileSizeMb: 2000,
       aiRequestsPerDay: 5000,
       maxWorkflows: 500,
@@ -96,17 +95,17 @@ export interface PricingComparisonRow {
 }
 
 export const PRICING_COMPARISON_ROWS: PricingComparisonRow[] = [
-  { category: 'Core Utilities', feature: 'Included image, PDF, dev, student & finance tools', free: '63 free tools', pro: 'All 75+ (incl. 12 Pro tools)', team: 'All 75+ tools' },
-  { category: 'Core Utilities', feature: 'Daily tool executions', free: '15 / day (resets midnight)', pro: '5,000+ / day (No fuel meter)', team: 'Unlimited' },
-  { category: 'Core Utilities', feature: '100% browser-local privacy (zero server uploads)', free: true, pro: true, team: true },
-  { category: 'Core Utilities', feature: 'Max file size per operation', free: '25 MB', pro: '500 MB', team: '2 GB' },
-  { category: 'Core Utilities', feature: 'Batch file queue limit', free: '3 files', pro: '100 files', team: 'Unlimited' },
-  { category: 'Automation', feature: 'Saved custom workflows', free: 'Up to 2', pro: 'Unlimited', team: 'Unlimited + Shared' },
-  { category: 'Automation', feature: 'Smart Assistant & workflow synthesis', free: '10 / day', pro: 'Unlimited', team: 'Unlimited' },
+  { category: 'Tool Access', feature: 'Complete catalog of 83+ PDF, Media, Dev, Student & Finance tools', free: 'All 83+ tools', pro: 'All 83+ tools', team: 'All 83+ tools' },
+  { category: 'Quota & Speed', feature: 'Daily tool execution passes', free: '100 / day (resets midnight)', pro: 'Unlimited (10,000+ / day)', team: 'Unlimited (No caps)' },
+  { category: 'Quota & Speed', feature: 'Max single file size in browser memory', free: '25 MB', pro: '500 MB (20x bigger)', team: '2 GB' },
+  { category: 'Quota & Speed', feature: 'Batch queue & 1-click ZIP export', free: 'Up to 3 files', pro: 'Up to 100 files + ZIP', team: 'Unlimited batch folders' },
+  { category: 'Privacy', feature: '100% browser-local RAM execution (zero server uploads)', free: true, pro: true, team: true },
+  { category: 'Experience', feature: 'Clean ad-free workspace', free: 'Ad-supported', pro: '100% Ad-free', team: '100% Ad-free' },
+  { category: 'Automation', feature: 'Saved custom workflows', free: 'Up to 3', pro: 'Unlimited', team: 'Unlimited + Shared Library' },
+  { category: 'Automation', feature: 'Vault AI smart discovery & workflow synthesis', free: '25 / day', pro: '500 / day', team: '5,000 / day' },
   { category: 'Automation', feature: 'Export & import workflow JSON recipes', free: false, pro: true, team: true },
-  { category: 'Workspace', feature: 'Full workspace backup & restore', free: false, pro: true, team: true },
-  { category: 'Workspace', feature: 'Included team seats', free: '1 seat', pro: '1 seat', team: '5 seats included' },
-  { category: 'Workspace', feature: 'Role-based permissions & audit log exports', free: false, pro: false, team: true },
-  { category: 'Support', feature: 'Student Pro trial pass', free: 'Eligible (.edu / STUDENT100)', pro: '1 month free (STUDENT100)', team: '50% Off' },
-  { category: 'Support', feature: 'Activation & guarantee', free: 'Free forever (63 tools)', pro: 'Instant UPI unlock · 30-day refund', team: 'Instant UPI unlock · SLA' }
+  { category: 'Branding', feature: 'Custom brand presets (Invoices, Watermarks, QR colors)', free: false, pro: true, team: 'White-label + Presets' },
+  { category: 'Workspace', feature: 'Full JSON workspace backup & restore', free: false, pro: true, team: true },
+  { category: 'Workspace', feature: 'Included team seats & RBAC audit log exports', free: '1 seat', pro: '1 seat', team: '5 seats + CSV/JSON logs' },
+  { category: 'Support', feature: 'Student trial & guarantee', free: '100/day free forever', pro: '1 mo STUDENT100 · 30-day refund', team: 'Priority SLA · UPI unlock' }
 ];

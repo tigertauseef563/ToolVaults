@@ -4,7 +4,7 @@ import { CATEGORIES } from '../data/categoriesData';
 import { INITIAL_WORKFLOWS } from '../data/initialWorkflows';
 import { INITIAL_PLANS } from '../data/pricingData';
 
-export const FREE_DAILY_RUN_LIMIT = 15;
+export const FREE_DAILY_RUN_LIMIT = 100;
 export const STUDENT_PROMO_DURATION_DAYS = 30;
 
 export interface DailyFreeUsage {
@@ -227,20 +227,20 @@ function appendLog(action: string, category: SystemAuditLog['category'], details
 // Intent synonyms for accurate offline semantic discovery
 const INTENT_SYNONYMS: Record<string, string[]> = {
   compress: ['compress', 'shrink', 'smaller', 'reduce', 'optimize', 'size', 'kb', 'mb', 'heavy', 'large'],
-  image: ['image', 'photo', 'picture', 'png', 'jpg', 'jpeg', 'webp', 'avatar', 'banner', 'thumbnail'],
-  pdf: ['pdf', 'document', 'pages', 'ebook', 'assignment', 'receipt', 'scan'],
+  image: ['image', 'photo', 'picture', 'png', 'jpg', 'jpeg', 'webp', 'avatar', 'banner', 'thumbnail', 'svg', 'vector', 'filter', 'watermark', 'brightness', 'contrast'],
+  pdf: ['pdf', 'document', 'pages', 'ebook', 'assignment', 'receipt', 'scan', 'invoice'],
   merge: ['merge', 'combine', 'join', 'unite', 'append'],
   split: ['split', 'extract', 'cut', 'separate', 'pages'],
   rotate: ['rotate', 'turn', 'orientation', 'flip', 'upside'],
-  qr: ['qr', 'qrcode', 'wifi', 'vcard', 'scan', 'barcode'],
+  qr: ['qr', 'qrcode', 'wifi', 'vcard', 'upi', 'whatsapp', 'scan', 'barcode'],
   password: ['password', 'passphrase', 'pin', 'secret', 'secure', 'random'],
-  json: ['json', 'csv', 'format', 'pretty', 'minify', 'validate', 'api', 'payload'],
+  json: ['json', 'csv', 'tsv', 'table', 'spreadsheet', 'format', 'pretty', 'minify', 'validate', 'api', 'payload', 'typescript'],
   gpa: ['gpa', 'cgpa', 'grade', 'semester', 'credits', 'course', 'university', 'college'],
   youtube: ['youtube', 'video', 'title', 'description', 'hook', 'ctr', 'creator', 'hashtag', 'viral'],
-  finance: ['emi', 'loan', 'mortgage', 'interest', 'compound', 'discount', 'sale', 'tax', 'investment', 'sip', 'mutual', 'currency', 'forex', 'usd', 'inr', 'eur'],
-  study: ['study', 'timetable', 'pomodoro', 'focus', 'timer', 'exam', 'countdown', 'todo', 'task'],
-  dev: ['base64', 'jwt', 'token', 'hash', 'sha256', 'uuid', 'regex', 'url', 'encode', 'decode', 'markdown', 'readme'],
-  text: ['word', 'character', 'count', 'case', 'uppercase', 'lowercase', 'titlecase', 'slug', 'markdown'],
+  finance: ['emi', 'loan', 'mortgage', 'interest', 'compound', 'discount', 'sale', 'tax', 'gst', 'cgst', 'sgst', 'igst', 'invoice', 'bill', 'investment', 'sip', 'mutual', 'currency', 'convertor', 'exchange', 'forex', 'usd', 'inr', 'eur'],
+  study: ['study', 'timetable', 'pomodoro', 'focus', 'timer', 'exam', 'countdown', 'todo', 'task', 'flashcard', 'quiz', 'recall'],
+  dev: ['base64', 'jwt', 'token', 'hash', 'sha256', 'sha512', 'uuid', 'regex', 'url', 'encode', 'decode', 'markdown', 'readme', 'diff', 'compare', 'sql', 'query', 'postgres', 'mysql'],
+  text: ['word', 'character', 'count', 'case', 'uppercase', 'lowercase', 'titlecase', 'slug', 'markdown', 'deduplicate', 'sort'],
   health: ['bmi', 'weight', 'calorie', 'bmr', 'age', 'birthday', 'dob'],
 };
 

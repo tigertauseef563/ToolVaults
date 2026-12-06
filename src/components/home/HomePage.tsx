@@ -69,7 +69,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenTool, onNavigate, onOp
 
           {/* Subtitle */}
           <p className="text-slate-500 dark:text-slate-400 text-base sm:text-lg mb-8 max-w-2xl mx-auto">
-            Discover 75+ browser-local tools for creators, developers, and students—working 100% privately with zero uploads.
+            Discover 83+ browser-local tools for creators, developers, and students—working 100% privately with zero uploads.
           </p>
 
           {/* Search Box */}

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowRightLeft, RefreshCw, Copy, Check, Globe, WifiOff } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { ArrowRightLeft, RefreshCw, Copy, Check, Globe, WifiOff, Percent } from 'lucide-react';
 import { api } from '../../../services/api';
+import { sanitizeDecimalInput, formatBoundedNumber } from '../../../utils/numberInput';
 
 interface CurrencyMeta {
   code: string;
@@ -8,7 +9,7 @@ interface CurrencyMeta {
   symbol: string;
 }
 
-const CURRENCIES: CurrencyMeta[] = [
+const POPULAR_CURRENCIES: CurrencyMeta[] = [
   { code: 'USD', name: 'US Dollar', symbol: '$' },
   { code: 'INR', name: 'Indian Rupee', symbol: '₹' },
   { code: 'EUR', name: 'Euro', symbol: '€' },
@@ -71,12 +72,24 @@ const FALLBACK_USD_RATES: Record<string, number> = {
   PLN: 4.09,
 };
 
+const QUICK_PAIRS: Array<{ from: string; to: string; label: string }> = [
+  { from: 'USD', to: 'INR', label: 'USD → INR' },
+  { from: 'EUR', to: 'INR', label: 'EUR → INR' },
+  { from: 'GBP', to: 'INR', label: 'GBP → INR' },
+  { from: 'AED', to: 'INR', label: 'AED → INR' },
+  { from: 'USD', to: 'EUR', label: 'USD → EUR' },
+  { from: 'INR', to: 'USD', label: 'INR → USD' },
+];
+
 const STORAGE_KEY = 'toolvault_fx_rates_v1';
+const MAX_AMOUNT_DIGITS = 12;
 
 export const CurrencyConverterTool: React.FC = () => {
-  const [amount, setAmount] = useState<number>(100);
+  const [amountStr, setAmountStr] = useState<string>('100');
+  const [limitReached, setLimitReached] = useState<boolean>(false);
   const [fromCurrency, setFromCurrency] = useState<string>('USD');
   const [toCurrency, setToCurrency] = useState<string>('INR');
+  const [bankFeePct, setBankFeePct] = useState<number>(0);
   const [rates, setRates] = useState<Record<string, number>>(() => {
     try {
       const cached = localStorage.getItem(STORAGE_KEY);
@@ -93,6 +106,21 @@ export const CurrencyConverterTool: React.FC = () => {
   const [lastUpdated, setLastUpdated] = useState<string>('');
   const [fetching, setFetching] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+
+  const amount = useMemo(() => {
+    const parsed = parseFloat(amountStr);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  }, [amountStr]);
+
+  const handleAmountChange = (raw: string) => {
+    const { value, clamped } = sanitizeDecimalInput(raw, {
+      maxIntDigits: MAX_AMOUNT_DIGITS,
+      maxDecimals: 4,
+      allowNegative: false,
+    });
+    setAmountStr(value);
+    setLimitReached(clamped);
+  };
 
   const fetchLiveRates = async (silent = false) => {
     if (!silent) setFetching(true);
@@ -113,7 +141,7 @@ export const CurrencyConverterTool: React.FC = () => {
         if (!silent) {
           api.logHistory({
             toolId: 'tool-currency-converter',
-            toolName: 'Live Currency Converter',
+            toolName: 'Currency Converter (Live Rates)',
             toolSlug: 'currency-converter',
             status: 'completed',
             details: `Synced live exchange rates (${fromCurrency} → ${toCurrency})`,
@@ -144,14 +172,40 @@ export const CurrencyConverterTool: React.FC = () => {
     fetchLiveRates(true);
   }, []);
 
+  // Merge top 28 curated currencies + all additional live ISO currency codes
+  const allCurrencies = useMemo(() => {
+    const popularMap = new Map(POPULAR_CURRENCIES.map((c) => [c.code, c]));
+    let displayNames: Intl.DisplayNames | null = null;
+    try {
+      if (typeof Intl !== 'undefined' && 'DisplayNames' in Intl) {
+        displayNames = new Intl.DisplayNames(['en'], { type: 'currency' });
+      }
+    } catch {
+      displayNames = null;
+    }
+
+    const extraCodes = Object.keys(rates)
+      .filter((code) => !popularMap.has(code) && /^[A-Z]{3}$/.test(code))
+      .sort()
+      .map((code) => ({
+        code,
+        name: displayNames?.of(code) || code,
+        symbol: code,
+      }));
+
+    return [...POPULAR_CURRENCIES, ...extraCodes];
+  }, [rates]);
+
   const fromRate = rates[fromCurrency] || 1;
   const toRate = rates[toCurrency] || 1;
   const unitRate = toRate / fromRate;
   const inverseRate = fromRate / toRate;
-  const converted = (amount || 0) * unitRate;
+  const midMarketConverted = amount * unitRate;
+  const effectiveConverted = midMarketConverted * (1 - Math.max(0, bankFeePct) / 100);
+  const feeDifference = midMarketConverted - effectiveConverted;
 
-  const targetMeta = CURRENCIES.find((c) => c.code === toCurrency);
-  const fromMeta = CURRENCIES.find((c) => c.code === fromCurrency);
+  const targetMeta = allCurrencies.find((c) => c.code === toCurrency);
+  const fromMeta = allCurrencies.find((c) => c.code === fromCurrency);
 
   const handleSwap = () => {
     setFromCurrency(toCurrency);
@@ -159,7 +213,7 @@ export const CurrencyConverterTool: React.FC = () => {
   };
 
   const handleCopy = () => {
-    const text = `${amount} ${fromCurrency} = ${converted.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${toCurrency} (1 ${fromCurrency} = ${unitRate.toFixed(4)} ${toCurrency})`;
+    const text = `${amount.toLocaleString()} ${fromCurrency} = ${effectiveConverted.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${toCurrency}${bankFeePct > 0 ? ` (after ${bankFeePct}% FX fee; mid-market: ${midMarketConverted.toFixed(2)} ${toCurrency})` : ''} [1 ${fromCurrency} = ${unitRate.toFixed(4)} ${toCurrency}]`;
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -169,17 +223,22 @@ export const CurrencyConverterTool: React.FC = () => {
     (c) => c !== fromCurrency
   );
 
+  const compactInputHeading = formatBoundedNumber(amount, {
+    maxFractionDigits: 2,
+    compactThreshold: 1_000_000,
+  });
+
   return (
-    <div id="currency-converter-runner" className="space-y-6">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6">
+    <div id="currency-converter-runner" className="space-y-6 min-w-0">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 overflow-hidden">
         {/* Status & Refresh bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2 text-xs">
             {rateSource === 'live' ? (
               <>
-                <Globe className="w-4 h-4 text-emerald-500" />
+                <Globe className="w-4 h-4 text-emerald-500 shrink-0" />
                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                  Live Market Exchange Rates
+                  Live Market Rates ({allCurrencies.length} Currencies)
                 </span>
                 {lastUpdated && (
                   <span className="text-slate-400">&middot; Updated {lastUpdated}</span>
@@ -187,15 +246,18 @@ export const CurrencyConverterTool: React.FC = () => {
               </>
             ) : (
               <>
-                <WifiOff className="w-4 h-4 text-amber-500" />
+                <WifiOff className="w-4 h-4 text-amber-500 shrink-0" />
                 <span className="font-semibold text-amber-600 dark:text-amber-400">
-                  {rateSource === 'cached' ? `Offline Mode (Cached ${lastUpdated})` : 'Offline Reference Rates'}
+                  {rateSource === 'cached'
+                    ? `Offline Mode (Cached ${lastUpdated})`
+                    : `Offline Reference Rates (${allCurrencies.length} Currencies)`}
                 </span>
               </>
             )}
           </div>
 
           <button
+            type="button"
             onClick={() => fetchLiveRates(false)}
             disabled={fetching}
             className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 self-start sm:self-auto"
@@ -205,24 +267,63 @@ export const CurrencyConverterTool: React.FC = () => {
           </button>
         </div>
 
+        {/* Popular Pair Presets */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold text-slate-400">Popular Pairs:</span>
+          {QUICK_PAIRS.map((pair) => {
+            const active = fromCurrency === pair.from && toCurrency === pair.to;
+            return (
+              <button
+                key={pair.label}
+                type="button"
+                onClick={() => {
+                  setFromCurrency(pair.from);
+                  setToCurrency(pair.to);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                  active
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                }`}
+              >
+                {pair.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Inputs Row */}
         <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-end">
-          <div className="md:col-span-3 space-y-1.5">
-            <label htmlFor="fx-amount-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Amount ({fromMeta?.symbol})
-            </label>
+          <div className="md:col-span-3 space-y-1.5 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="fx-amount-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Amount ({fromMeta?.symbol})
+              </label>
+              {limitReached && (
+                <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                  Max {MAX_AMOUNT_DIGITS} digits
+                </span>
+              )}
+            </div>
             <input
               id="fx-amount-input"
-              type="number"
-              min="0"
-              step="any"
-              value={amount}
-              onChange={(e) => setAmount(Number(e.target.value))}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0"
+              value={amountStr}
+              onChange={(e) => handleAmountChange(e.target.value)}
+              onBlur={() => {
+                if (amountStr === '' || amountStr === '.') {
+                  setAmountStr('0');
+                }
+                setLimitReached(false);
+              }}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base font-bold text-slate-900 dark:text-white tabular-nums focus:outline-indigo-500"
             />
           </div>
 
-          <div className="md:col-span-3 space-y-1.5">
+          <div className="md:col-span-3 space-y-1.5 min-w-0">
             <label htmlFor="fx-from-select" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
               From Currency
             </label>
@@ -232,7 +333,7 @@ export const CurrencyConverterTool: React.FC = () => {
               onChange={(e) => setFromCurrency(e.target.value)}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white"
             >
-              {CURRENCIES.map((c) => (
+              {allCurrencies.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.code} — {c.name}
                 </option>
@@ -251,7 +352,7 @@ export const CurrencyConverterTool: React.FC = () => {
             </button>
           </div>
 
-          <div className="md:col-span-4 space-y-1.5">
+          <div className="md:col-span-4 space-y-1.5 min-w-0">
             <label htmlFor="fx-to-select" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
               To Currency
             </label>
@@ -261,7 +362,7 @@ export const CurrencyConverterTool: React.FC = () => {
               onChange={(e) => setToCurrency(e.target.value)}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white"
             >
-              {CURRENCIES.map((c) => (
+              {allCurrencies.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.code} — {c.name}
                 </option>
@@ -270,45 +371,82 @@ export const CurrencyConverterTool: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick Amount Chips */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold text-slate-400">Quick Amounts:</span>
-          {[1, 10, 100, 500, 1000, 10000].map((val) => (
-            <button
-              key={val}
-              type="button"
-              onClick={() => setAmount(val)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums border transition-colors ${
-                amount === val
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
-              }`}
-            >
-              {fromMeta?.symbol}{val.toLocaleString()}
-            </button>
-          ))}
+        {/* Quick Amount Chips + Bank FX Fee Estimator */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold text-slate-400">Quick Amounts:</span>
+            {[1, 10, 100, 500, 1000, 10000].map((val) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => {
+                  setAmountStr(String(val));
+                  setLimitReached(false);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums border transition-colors ${
+                  amount === val
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                }`}
+              >
+                {fromMeta?.symbol !== fromMeta?.code ? fromMeta?.symbol : ''}{val.toLocaleString()}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+              <Percent className="w-3 h-3" /> Bank / Card FX Fee:
+            </span>
+            {[
+              { label: '0% Interbank', pct: 0 },
+              { label: '1% Forex', pct: 1 },
+              { label: '2% Remit', pct: 2 },
+              { label: '3.5% Card', pct: 3.5 },
+            ].map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => setBankFeePct(opt.pct)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                  bankFeePct === opt.pct
+                    ? 'bg-amber-600 text-white border-amber-600'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Result Box */}
-        <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-slate-500 tabular-nums">
-              {(amount || 0).toLocaleString()} {fromMeta?.name} ({fromCurrency}) =
+        <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4 overflow-hidden">
+          <div className="space-y-1 min-w-0 flex-1">
+            <p className="text-xs font-semibold text-slate-500 tabular-nums break-words">
+              {amount.toLocaleString()} {fromMeta?.name} ({fromCurrency}) =
             </p>
-            <p className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">
-              {targetMeta?.symbol}{' '}
-              {converted.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: converted < 1 ? 4 : 2,
+            <p className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight break-all">
+              {targetMeta?.symbol !== targetMeta?.code ? `${targetMeta?.symbol} ` : ''}
+              {formatBoundedNumber(effectiveConverted, {
+                minFractionDigits: 2,
+                maxFractionDigits: effectiveConverted > 0 && effectiveConverted < 1 ? 4 : 2,
+                compactThreshold: 1_000_000_000_000_000,
               })}{' '}
               <span className="text-lg font-bold text-indigo-600 dark:text-indigo-400">{toCurrency}</span>
             </p>
-            <p className="text-xs text-slate-400 font-mono tabular-nums pt-1">
+            {bankFeePct > 0 && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 font-medium tabular-nums break-words">
+                Mid-market: {formatBoundedNumber(midMarketConverted, { maxFractionDigits: 2 })} {toCurrency} &minus; {bankFeePct}% fee ({formatBoundedNumber(feeDifference, { maxFractionDigits: 2 })} {toCurrency})
+              </p>
+            )}
+            <p className="text-xs text-slate-400 font-mono tabular-nums pt-1 break-words">
               1 {fromCurrency} = {unitRate.toFixed(4)} {toCurrency} &nbsp;|&nbsp; 1 {toCurrency} = {inverseRate.toFixed(4)} {fromCurrency}
             </p>
           </div>
 
           <button
+            type="button"
             onClick={handleCopy}
             className="px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white inline-flex items-center justify-center gap-1.5 shadow-xs shrink-0"
           >
@@ -318,38 +456,66 @@ export const CurrencyConverterTool: React.FC = () => {
         </div>
       </div>
 
-      {/* Cross-rates grid */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Popular Conversions from {(amount || 0).toLocaleString()} {fromCurrency} (Click to select)
-        </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {popularTargets.slice(0, 8).map((code) => {
-            const meta = CURRENCIES.find((c) => c.code === code);
-            const r = (rates[code] || 1) / fromRate;
-            const val = (amount || 0) * r;
-            return (
-              <button
-                key={code}
-                onClick={() => setToCurrency(code)}
-                className={`p-3.5 rounded-xl border text-left transition-all ${
-                  toCurrency === code
-                    ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400'
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                  <span>{code}</span>
-                  <span className="font-mono text-[10px]">1:{r.toFixed(2)}</span>
-                </div>
-                <p className="text-base font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums truncate">
-                  {meta?.symbol}
-                  {val.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                </p>
-                <p className="text-[11px] text-slate-400 truncate">{meta?.name}</p>
-              </button>
-            );
-          })}
+      {/* Cheat-Sheet Conversion Table & Cross-Rates */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
+        <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-3 min-w-0 overflow-hidden">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            Quick {fromCurrency} → {toCurrency} Reference Table
+          </h3>
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums">
+            {[1, 5, 10, 50, 100, 500, 1000, 5000].map((qty) => (
+              <div key={qty} className="py-2 flex items-center justify-between gap-2 min-w-0">
+                <span className="font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                  {qty.toLocaleString()} {fromCurrency}
+                </span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white text-right break-all">
+                  {formatBoundedNumber(qty * unitRate * (1 - bankFeePct / 100), {
+                    maxFractionDigits: 2,
+                    compactThreshold: 1_000_000_000,
+                  })}{' '}
+                  {toCurrency}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 min-w-0 overflow-hidden">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 break-words">
+            Popular Conversions from {compactInputHeading} {fromCurrency} (Click to select)
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {popularTargets.slice(0, 8).map((code) => {
+              const meta = allCurrencies.find((c) => c.code === code);
+              const r = (rates[code] || 1) / fromRate;
+              const val = amount * r * (1 - bankFeePct / 100);
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setToCurrency(code)}
+                  className={`p-3.5 rounded-xl border text-left transition-all min-w-0 overflow-hidden ${
+                    toCurrency === code
+                      ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30'
+                      : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 text-xs font-bold text-slate-500">
+                    <span>{code}</span>
+                    <span className="font-mono text-[10px] truncate">1:{r.toFixed(2)}</span>
+                  </div>
+                  <p className="text-base font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums truncate">
+                    {meta?.symbol !== meta?.code ? meta?.symbol : ''}
+                    {formatBoundedNumber(val, {
+                      maxFractionDigits: 2,
+                      compactThreshold: 1_000_000,
+                    })}
+                  </p>
+                  <p className="text-[11px] text-slate-400 truncate">{meta?.name}</p>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

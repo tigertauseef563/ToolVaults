@@ -25,8 +25,8 @@ const TERMS_SECTIONS = [
     number: '03.',
     title: 'Free Plan, Student Promo & Pro UPI Unlocks',
     paragraphs: [
-      'The Free Forever tier includes access to 63 core utilities with a daily limit of 15 tool passes per calendar day (resetting at midnight local time).',
-      'Students may apply promo code STUDENT100 once per workspace for 1 complimentary month (30 days) of Pro Creator access. Paid Pro Creator and Team plans unlock all 75+ tools and expanded limits upon valid UPI / PhonePe UTR reference confirmation.',
+      'The Free Forever tier includes full access to all 83+ browser utilities with a generous daily limit of 100 tool passes per calendar day (resetting at midnight local time) and 25 MB per file.',
+      'Students may apply promo code STUDENT100 once per workspace for 1 complimentary month (30 days) of Pro Creator access. Paid Pro Creator and Team plans unlock unlimited daily passes, 500 MB–2 GB file caps, 100-file batch queues, custom brand presets, and an ad-free studio upon valid UPI / PhonePe UTR reference confirmation.',
     ],
   },
   {

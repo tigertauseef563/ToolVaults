@@ -18,7 +18,7 @@ const PRIVACY_SECTIONS = [
     number: '02.',
     title: 'Browser Local Storage & Workspace Data',
     paragraphs: [
-      'To preserve your preferences without requiring mandatory account sign-in, ToolVault stores workspace data in your browser localStorage under toolvault_* keys. This includes your theme preference (Light/Dark), favorite tools, local execution history, daily 15-pass counter, STUDENT100 promo redemption record, and locally recorded PhonePe / UPI UTR payment confirmations.',
+      'To preserve your preferences without requiring mandatory account sign-in, ToolVault stores workspace data in your browser localStorage under toolvault_* keys. This includes your theme preference (Light/Dark), favorite tools, local execution history, daily 100-pass counter, STUDENT100 promo redemption record, and locally recorded PhonePe / UPI UTR payment confirmations.',
       'You may export, clear, or reset this local data at any time from your Dashboard or by clearing your browser site storage.',
     ],
   },
@@ -26,7 +26,7 @@ const PRIVACY_SECTIONS = [
     number: '03.',
     title: 'Cookies & Google AdSense Advertising',
     paragraphs: [
-      'ToolVault may display third-party advertisements served through Google AdSense to support free access to our 63 browser-local tools. Third-party vendors, including Google, use cookies to serve ads based on a user’s prior visits to this website or other websites on the internet.',
+      'ToolVault may display third-party advertisements served through Google AdSense to support free access to all 83+ browser-local tools. Third-party vendors, including Google, use cookies to serve ads based on a user’s prior visits to this website or other websites on the internet.',
       'Google’s use of advertising cookies enables it and its partners to serve ads to users based on their visit to ToolVault and/or other sites on the internet. Users may opt out of personalized advertising by visiting Google Ads Settings (https://adssettings.google.com) or via https://www.aboutads.info/choices/.',
     ],
   },

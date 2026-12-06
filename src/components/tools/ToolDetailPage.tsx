@@ -47,6 +47,8 @@ import { PdfOfficeConvertSuite } from './runners/PdfOfficeConvertSuite';
 import { PdfSecurityOptimizeSuite } from './runners/PdfSecurityOptimizeSuite';
 import { PdfIntelligenceSuite } from './runners/PdfIntelligenceSuite';
 import { MediaCreatorSuite } from './runners/MediaCreatorSuite';
+import { ImageDevPowerSuite } from './runners/ImageDevPowerSuite';
+import { FinanceStudyPowerSuite } from './runners/FinanceStudyPowerSuite';
 import { INITIAL_TOOLS, isFreeTool } from '../../data/toolsData';
 
 interface ToolDetailPageProps {
@@ -157,6 +159,12 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
     'case-converter',
     'uuid-generator',
     'url-encoder-decoder',
+    'diff-checker',
+    'sql-formatter',
+    'csv-json-converter',
+    'gst-tax-calculator',
+    'flashcard-quiz-maker',
+    'currency-converter',
   ]);
 
   const handleWorkspaceClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -252,6 +260,8 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
     if (slug === 'image-converter') return <ImageToolsSuite initialTool="converter" />;
     if (slug === 'image-cropper') return <ImageToolsSuite initialTool="cropper" />;
     if (slug === 'image-metadata-viewer') return <ImageToolsSuite initialTool="metadata" />;
+    if (slug === 'svg-png-converter') return <ImageDevPowerSuite initialMode="svg-png" />;
+    if (slug === 'image-filters-editor') return <ImageDevPowerSuite initialMode="image-filters" />;
 
     // PDF tools
     if (slug === 'images-to-pdf') return <PdfToolsSuite initialMode="images-to-pdf" />;
@@ -306,6 +316,9 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
     if (slug === 'uuid-generator') return <DeveloperUtilitiesSuite initialTool="uuid" />;
     if (slug === 'regex-tester') return <DeveloperUtilitiesSuite initialTool="regex" />;
     if (slug === 'url-encoder-decoder') return <DeveloperUtilitiesSuite initialTool="url" />;
+    if (slug === 'diff-checker') return <ImageDevPowerSuite initialMode="diff-checker" />;
+    if (slug === 'sql-formatter') return <ImageDevPowerSuite initialMode="sql-formatter" />;
+    if (slug === 'csv-json-converter') return <ImageDevPowerSuite initialMode="csv-json" />;
 
     // Security & Auth
     if (slug === 'password-generator') return <PasswordGeneratorTool />;
@@ -313,6 +326,7 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
 
     // Academic & GPA
     if (slug === 'gpa-calculator') return <GpaCalculatorTool />;
+    if (slug === 'flashcard-quiz-maker') return <FinanceStudyPowerSuite initialMode="flashcards" />;
     if (slug === 'pomodoro-timer') return <StudentEverydaySuite initialTool="pomodoro" />;
     if (slug === 'percentage-calculator') return <StudentEverydaySuite initialTool="percentage" />;
     if (slug === 'unit-converter') return <StudentEverydaySuite initialTool="units" />;
@@ -334,6 +348,8 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
     if (slug === 'compound-interest-calculator') return <FinanceCalculatorsSuite initialTool="compound" />;
     if (slug === 'discount-calculator') return <FinanceCalculatorsSuite initialTool="discount" />;
     if (slug === 'currency-converter') return <CurrencyConverterTool />;
+    if (slug === 'invoice-generator') return <FinanceStudyPowerSuite initialMode="invoice" />;
+    if (slug === 'gst-tax-calculator') return <FinanceStudyPowerSuite initialMode="gst" />;
 
     // Productivity & Time
     if (slug === 'todo-list') return <ProductivityTimeSuite initialTool="todo" />;
@@ -550,13 +566,13 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
             </div>
             <div className="max-w-lg mx-auto space-y-2">
               <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                VIP Vault Tool · 1 of 12 Pro Exclusives
+                Pro Scale · Unlimited Runs &amp; 500 MB Files
               </span>
               <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                {tool.name} Lives in the Pro Garage
+                Unlock Unlimited {tool.name}
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                This precision utility belongs to our 12 Pro-exclusive weapons. Grab <strong>Pro Creator (₹349/mo* billed yearly)</strong> via PhonePe / UPI QR to unlock all 75+ tools and banish daily limits forever.
+                Grab <strong>Pro Creator (₹349/mo* billed yearly)</strong> via PhonePe / UPI QR to remove daily 100-pass limits, process 500 MB files, and run 100-file batches ad-free.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
