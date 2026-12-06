@@ -325,6 +325,46 @@ function parseCsvRows(text: string, delimiter: string): string[][] {
   return rows.filter((r) => r.some((c) => c.trim() !== ''));
 }
 
+function sanitizeSvgForPreview(raw: string): string {
+  if (!raw || !raw.includes('<svg')) return '';
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(raw, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return '';
+    const svg = doc.querySelector('svg');
+    if (!svg) return '';
+
+    const blockedTags = new Set(['script', 'foreignobject', 'iframe', 'object', 'embed', 'link', 'meta', 'base']);
+    const walk = (el: Element) => {
+      const children = Array.from(el.children);
+      for (const child of children) {
+        if (blockedTags.has(child.tagName.toLowerCase())) {
+          child.remove();
+        } else {
+          walk(child);
+        }
+      }
+      for (const attr of Array.from(el.attributes)) {
+        const name = attr.name.toLowerCase();
+        const val = attr.value.trim().toLowerCase();
+        if (name.startsWith('on')) {
+          el.removeAttribute(attr.name);
+        } else if (
+          (name === 'href' || name === 'xlink:href' || name === 'src') &&
+          !val.startsWith('#') &&
+          !val.startsWith('data:image/')
+        ) {
+          el.removeAttribute(attr.name);
+        }
+      }
+    };
+    walk(svg);
+    return new XMLSerializer().serializeToString(svg);
+  } catch {
+    return '';
+  }
+}
+
 export const ImageDevPowerSuite: React.FC<ImageDevPowerSuiteProps> = ({ initialMode = 'svg-png' }) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const copyText = (text: string, id: string) => {
@@ -579,19 +619,28 @@ export const ImageDevPowerSuite: React.FC<ImageDevPowerSuiteProps> = ({ initialM
   );
   const [sqlIndent, setSqlIndent] = useState<2 | 4>(2);
   const [sqlUppercase, setSqlUppercase] = useState<boolean>(true);
+  const [sqlMinified, setSqlMinified] = useState<boolean>(false);
   const [sqlOutput, setSqlOutput] = useState<string>('');
 
   useEffect(() => {
-    if (initialMode === 'sql-formatter' && sqlInput.trim()) {
-      setSqlOutput(formatSqlQuery(sqlInput, sqlIndent, sqlUppercase));
+    if (initialMode === 'sql-formatter') {
+      if (!sqlInput.trim()) {
+        setSqlOutput('');
+      } else if (sqlMinified) {
+        setSqlOutput(sqlInput.replace(/\s+/g, ' ').trim());
+      } else {
+        setSqlOutput(formatSqlQuery(sqlInput, sqlIndent, sqlUppercase));
+      }
     }
-  }, [initialMode]);
+  }, [initialMode, sqlIndent, sqlUppercase, sqlMinified]);
 
   const handleFormatSql = () => {
+    setSqlMinified(false);
     setSqlOutput(formatSqlQuery(sqlInput, sqlIndent, sqlUppercase));
   };
 
   const handleMinifySql = () => {
+    setSqlMinified(true);
     setSqlOutput(sqlInput.replace(/\s+/g, ' ').trim());
   };
 
@@ -747,7 +796,7 @@ export const ImageDevPowerSuite: React.FC<ImageDevPowerSuiteProps> = ({ initialM
               <div
                 className="max-w-full max-h-full flex items-center justify-center [&>svg]:max-w-full [&>svg]:max-h-52 [&>svg]:w-auto [&>svg]:h-auto"
                 dangerouslySetInnerHTML={{
-                  __html: svgMarkup.includes('<svg') && !svgMarkup.toLowerCase().includes('<script') ? svgMarkup : ''
+                  __html: sanitizeSvgForPreview(svgMarkup)
                 }}
               />
             </div>

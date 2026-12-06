@@ -26,7 +26,8 @@ function getZodiacSign(month: number, day: number): string {
 }
 
 export const AgeCalculatorTool: React.FC = () => {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const [birthDate, setBirthDate] = useState<string>('2000-05-15');
   const [targetDate, setTargetDate] = useState<string>(todayStr);
   const [copied, setCopied] = useState<boolean>(false);
@@ -66,9 +67,19 @@ export const AgeCalculatorTool: React.FC = () => {
     totalMonths = years * 12 + months;
     totalHours = totalDays * 24;
 
-    const nextBday = new Date(target.getFullYear(), dob.getMonth(), dob.getDate());
+    const isFeb29 = dob.getMonth() === 1 && dob.getDate() === 29;
+    let bdayYear = target.getFullYear();
+    const buildBday = (y: number) => {
+      if (isFeb29) {
+        const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+        return isLeap ? new Date(y, 1, 29) : new Date(y, 2, 1);
+      }
+      return new Date(y, dob.getMonth(), dob.getDate());
+    };
+    let nextBday = buildBday(bdayYear);
     if (nextBday < target) {
-      nextBday.setFullYear(target.getFullYear() + 1);
+      bdayYear += 1;
+      nextBday = buildBday(bdayYear);
     }
     nextBirthdayDays = Math.ceil((nextBday.getTime() - target.getTime()) / (1000 * 60 * 60 * 24));
     nextBirthdayWeekday = nextBday.toLocaleDateString(undefined, { weekday: 'long' });

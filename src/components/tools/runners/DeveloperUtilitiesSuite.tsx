@@ -70,6 +70,17 @@ export const DeveloperUtilitiesSuite: React.FC<DeveloperUtilitiesSuiteProps> = (
   const [urlOutput, setUrlOutput] = useState('');
   const [parsedParams, setParsedParams] = useState<Array<{ key: string; value: string }>>([]);
 
+  const decodeBase64UrlUtf8 = (part: string): string => {
+    let normalized = part.trim().replace(/-/g, '+').replace(/_/g, '/');
+    while (normalized.length % 4 !== 0) normalized += '=';
+    const raw = atob(normalized);
+    try {
+      return decodeURIComponent(escape(raw));
+    } catch {
+      return raw;
+    }
+  };
+
   // Base64 actions
   const processBase64 = (text: string, mode: 'encode' | 'decode') => {
     try {
@@ -77,8 +88,12 @@ export const DeveloperUtilitiesSuite: React.FC<DeveloperUtilitiesSuiteProps> = (
         const encoded = btoa(unescape(encodeURIComponent(text)));
         setB64Output(encoded);
       } else {
-        const decoded = decodeURIComponent(escape(atob(text)));
-        setB64Output(decoded);
+        const trimmed = text.trim();
+        if (!trimmed) {
+          setB64Output('');
+          return;
+        }
+        setB64Output(decodeBase64UrlUtf8(trimmed));
       }
     } catch {
       setB64Output('Error: Invalid base64 encoding sequence.');
@@ -97,8 +112,8 @@ export const DeveloperUtilitiesSuite: React.FC<DeveloperUtilitiesSuiteProps> = (
         setJwtSigValid(null);
         return;
       }
-      const headerObj = JSON.parse(atob(parts[0].replace(/-/g, '+').replace(/_/g, '/')));
-      const payloadObj = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+      const headerObj = JSON.parse(decodeBase64UrlUtf8(parts[0]));
+      const payloadObj = JSON.parse(decodeBase64UrlUtf8(parts[1]));
 
       setJwtHeader(JSON.stringify(headerObj, null, 2));
       setJwtPayload(JSON.stringify(payloadObj, null, 2));
@@ -188,6 +203,11 @@ export const DeveloperUtilitiesSuite: React.FC<DeveloperUtilitiesSuiteProps> = (
   // Regex evaluator
   const evaluateRegex = () => {
     setRegexError(null);
+    if (!regexPattern) {
+      setRegexMatches([]);
+      setRegexReplacedOutput(regexTestString);
+      return;
+    }
     try {
       let flags = '';
       if (regexFlags.g) flags += 'g';

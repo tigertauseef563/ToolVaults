@@ -167,6 +167,14 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
     'flashcard-quiz-maker',
     'currency-converter',
     'translator',
+    'base64-encode-decode',
+    'base64-encoder-decoder',
+    'jwt-decoder',
+    'hash-generator',
+    'regex-tester',
+    'barcode-generator',
+    'youtube-title-generator',
+    'youtube-description-generator',
   ]);
 
   const handleWorkspaceClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -227,8 +235,16 @@ export const ToolDetailPage: React.FC<ToolDetailPageProps> = ({ toolSlug, onBack
     setRatingSubmitted(true);
   };
 
-  // Related tools
-  const relatedTools = (INITIAL_TOOLS || []).filter((t) => t.category === tool.category && t.id !== tool.id).slice(0, 3);
+  // Related tools (prioritize curated relatedToolSlugs, then fill from same category)
+  const relatedTools = (() => {
+    const curated = (tool.relatedToolSlugs || [])
+      .map((slug) => INITIAL_TOOLS.find((t) => t.slug === slug && t.id !== tool.id))
+      .filter((t): t is Tool => Boolean(t));
+    const sameCat = (INITIAL_TOOLS || []).filter(
+      (t) => t.category === tool.category && t.id !== tool.id && !curated.some((c) => c.id === t.id)
+    );
+    return [...curated, ...sameCat].slice(0, 3);
+  })();
 
   // Instructions fallback
   const instructions =

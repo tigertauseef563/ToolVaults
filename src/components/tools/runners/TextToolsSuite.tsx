@@ -19,15 +19,24 @@ export const TextToolsSuite: React.FC<TextToolsSuiteProps> = ({ initialTool = 'c
   const toTitleCase = (str: string) =>
     str.replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase());
 
-  const toCamelCase = (str: string) =>
+  const splitWords = (str: string) =>
     str
-      .replace(/(?:^\w|[A-Z]|\b\w)/g, (word, index) => (index === 0 ? word.toLowerCase() : word.toUpperCase()))
-      .replace(/\s+/g, '');
+      .trim()
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .split(/[^a-zA-Z0-9]+/)
+      .filter(Boolean);
+
+  const toCamelCase = (str: string) =>
+    splitWords(str)
+      .map((w, idx) =>
+        idx === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+      )
+      .join('');
 
   const toPascalCase = (str: string) =>
-    str
-      .replace(/(?:^\w|[A-Z]|\b\w)/g, (word) => word.toUpperCase())
-      .replace(/\s+/g, '');
+    splitWords(str)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join('');
 
   const toSnakeCase = (str: string) =>
     str

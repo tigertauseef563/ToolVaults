@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Upload,
   Download,
@@ -161,6 +161,17 @@ export const PdfToolsSuite: React.FC<PdfToolsSuiteProps> = ({ initialMode = 'ima
   const compressInputRef = useRef<HTMLInputElement>(null);
   const splitInputRef = useRef<HTMLInputElement>(null);
   const rotateInputRef = useRef<HTMLInputElement>(null);
+  const imageUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    imageUrlsRef.current = images.map((i) => i.url);
+  }, [images]);
+
+  useEffect(() => {
+    return () => {
+      imageUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
 
   const readPdfFile = async (file: File): Promise<PdfFileEntry> => {
     const buffer = await file.arrayBuffer();
@@ -204,8 +215,53 @@ export const PdfToolsSuite: React.FC<PdfToolsSuiteProps> = ({ initialMode = 'ima
   };
 
   const removeImage = (id: string) => {
-    setImages(images.filter((i) => i.id !== id));
+    setImages((prev) => {
+      const target = prev.find((i) => i.id === id);
+      if (target) URL.revokeObjectURL(target.url);
+      return prev.filter((i) => i.id !== id);
+    });
     setGeneratedPdfBytes(null);
+  };
+
+  const loadSampleImages = async () => {
+    setErrorMsg(null);
+    const created: Array<{ id: string; name: string; url: string; size: number }> = [];
+    const labels = [
+      { title: 'Sample Photo 1', subtitle: 'ToolVault Document Scan', bg: '#4F46E5' },
+      { title: 'Sample Photo 2', subtitle: 'Multi-Page PDF Test Page', bg: '#0EA5E9' },
+    ];
+    for (let idx = 0; idx < labels.length; idx++) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 840;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) continue;
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = labels[idx].bg;
+      ctx.fillRect(40, 40, 560, 120);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(labels[idx].title, 64, 110);
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(labels[idx].subtitle, 64, 220);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.strokeRect(40, 260, 560, 500);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (blob) {
+        created.push({
+          id: `sample-img-${Date.now()}-${idx}`,
+          name: `sample-page-${idx + 1}.png`,
+          url: URL.createObjectURL(blob),
+          size: blob.size,
+        });
+      }
+    }
+    if (created.length > 0) {
+      setImages((prev) => [...prev, ...created]);
+      setGeneratedPdfBytes(null);
+    }
   };
 
   const generatePdfFromImages = async () => {
@@ -518,10 +574,7 @@ export const PdfToolsSuite: React.FC<PdfToolsSuiteProps> = ({ initialMode = 'ima
             </div>
           </div>
 
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-500 rounded-2xl p-8 text-center cursor-pointer transition-colors space-y-3 group"
-          >
+          <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-500 rounded-2xl p-8 text-center transition-colors space-y-3 group">
             <input
               ref={fileInputRef}
               type="file"
@@ -530,13 +583,22 @@ export const PdfToolsSuite: React.FC<PdfToolsSuiteProps> = ({ initialMode = 'ima
               className="hidden"
               onChange={(e) => handleImageUpload(e.target.files)}
             />
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
-              <Upload className="w-6 h-6" />
+            <div onClick={() => fileInputRef.current?.click()} className="cursor-pointer space-y-3">
+              <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
+                <Upload className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Click or drop images to build a multi-page PDF</p>
+                <p className="text-xs text-slate-400 mt-0.5">JPG, PNG, WebP supported · 100% browser-local</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Click or drop images to build a multi-page PDF</p>
-              <p className="text-xs text-slate-400 mt-0.5">JPG, PNG, WebP supported · 100% browser-local</p>
-            </div>
+            <button
+              type="button"
+              onClick={loadSampleImages}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+            >
+              Or load sample images
+            </button>
           </div>
 
           {images.length > 0 && (

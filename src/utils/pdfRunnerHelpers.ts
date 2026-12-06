@@ -8,6 +8,47 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 
 export { pdfjsLib };
 
+/**
+ * Normalizes and filters any string so pdf-lib StandardFonts (WinAnsi / Windows-1252)
+ * never throw "WinAnsi cannot encode ..." on symbols like ₹, →, emojis, or CJK/Indic scripts.
+ */
+export function sanitizePdfWinAnsiText(input: string): string {
+  if (!input) return '';
+  const replaced = String(input)
+    .replace(/\u20B9/g, 'Rs.')
+    .replace(/\u20AC/g, 'EUR ')
+    .replace(/\u00A3/g, 'GBP ')
+    .replace(/\u2192/g, '->')
+    .replace(/\u2190/g, '<-')
+    .replace(/\u2194/g, '<->')
+    .replace(/[\u2018\u2019\u201A]/g, "'")
+    .replace(/[\u201C\u201D\u201E]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\u00A0/g, ' ');
+
+  // Keep printable ASCII (0x20-0x7E), newline/tab, and supported Latin-1 supplement + WinAnsi punctuation
+  let out = '';
+  for (const ch of replaced) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      ch === '\n' ||
+      ch === '\r' ||
+      ch === '\t' ||
+      (code >= 0x20 && code <= 0x7e) ||
+      (code >= 0xa0 && code <= 0xff) ||
+      code === 0x2022 /* bullet */ ||
+      code === 0x2122 /* trademark */
+    ) {
+      out += ch;
+    } else {
+      out += '?';
+    }
+  }
+  return out;
+}
+
 export function downloadBytes(data: Uint8Array | Blob | string, filename: string, mimeType = 'application/pdf') {
   const blob =
     data instanceof Blob

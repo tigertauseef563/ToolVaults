@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Activity, Flame, Scale } from 'lucide-react';
+import { clampNumber } from '../../../utils/numberInput';
 
 export const BmiCalculatorTool: React.FC = () => {
   const [unit, setUnit] = useState<'metric' | 'imperial'>('metric');
@@ -34,7 +35,7 @@ export const BmiCalculatorTool: React.FC = () => {
 
   // Mifflin-St Jeor BMR & TDEE
   const bmr = 10 * kg + 6.25 * (meters * 100) - 5 * age + (sex === 'male' ? 5 : -161);
-  const tdee = Math.round(bmr * activityFactor);
+  const tdee = Math.max(800, Math.round(bmr * activityFactor));
 
   return (
     <div id="bmi-calculator-runner" className="space-y-6">
@@ -103,10 +104,10 @@ export const BmiCalculatorTool: React.FC = () => {
                   <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Feet</label>
                   <input
                     type="number"
-                    min="3"
+                    min="2"
                     max="8"
                     value={heightFt}
-                    onChange={(e) => setHeightFt(Number(e.target.value) || 0)}
+                    onChange={(e) => setHeightFt(clampNumber(Number(e.target.value), 2, 8))}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold"
                   />
                 </div>
@@ -117,7 +118,7 @@ export const BmiCalculatorTool: React.FC = () => {
                     min="0"
                     max="11"
                     value={heightIn}
-                    onChange={(e) => setHeightIn(Number(e.target.value) || 0)}
+                    onChange={(e) => setHeightIn(clampNumber(Number(e.target.value), 0, 11))}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold"
                   />
                 </div>
@@ -125,10 +126,10 @@ export const BmiCalculatorTool: React.FC = () => {
                   <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Weight (lbs)</label>
                   <input
                     type="number"
-                    min="60"
-                    max="450"
+                    min="40"
+                    max="800"
                     value={weightLbs}
-                    onChange={(e) => setWeightLbs(Number(e.target.value) || 0)}
+                    onChange={(e) => setWeightLbs(clampNumber(Number(e.target.value), 40, 800))}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold"
                   />
                 </div>
@@ -140,10 +141,10 @@ export const BmiCalculatorTool: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Age</label>
                 <input
                   type="number"
-                  min="10"
-                  max="100"
+                  min="5"
+                  max="120"
                   value={age}
-                  onChange={(e) => setAge(Number(e.target.value) || 18)}
+                  onChange={(e) => setAge(clampNumber(Number(e.target.value), 5, 120))}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"
                 />
               </div>

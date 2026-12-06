@@ -35,7 +35,24 @@ export const SocialCreativeSuite: React.FC<SocialCreativeSuiteProps> = ({ initia
   ]);
   const [harmonyType, setHarmonyType] = useState<'vibrant' | 'pastel' | 'monochrome' | 'warm' | 'cool'>('vibrant');
 
-  const generateRandomHex = (theme: string) => {
+  const hslToHex = (h: number, s: number, l: number) => {
+    const sNorm = s / 100;
+    const lNorm = l / 100;
+    const k = (n: number) => (n + h / 30) % 12;
+    const a = sNorm * Math.min(lNorm, 1 - lNorm);
+    const f = (n: number) =>
+      Math.round(255 * (lNorm - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))))
+        .toString(16)
+        .padStart(2, '0');
+    return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+  };
+
+  const generateRandomHex = (theme: string, slotIndex = 0, monoHue = 225) => {
+    if (theme === 'monochrome') {
+      const lightnessSteps = [22, 36, 50, 66, 80];
+      const sat = Math.floor(Math.random() * 20 + 55);
+      return hslToHex(monoHue, sat, lightnessSteps[slotIndex % lightnessSteps.length]);
+    }
     if (theme === 'pastel') {
       const r = Math.floor(Math.random() * 55 + 200).toString(16).padStart(2, '0');
       const g = Math.floor(Math.random() * 55 + 200).toString(16).padStart(2, '0');
@@ -57,10 +74,15 @@ export const SocialCreativeSuite: React.FC<SocialCreativeSuiteProps> = ({ initia
     return `#${Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')}`.toUpperCase();
   };
 
-  const regeneratePalette = () => {
+  const applyThemePalette = (theme: typeof harmonyType) => {
+    const monoHue = Math.floor(Math.random() * 360);
     setPalette((prev) =>
-      prev.map((c) => (c.locked ? c : { ...c, hex: generateRandomHex(harmonyType) }))
+      prev.map((c, i) => (c.locked ? c : { ...c, hex: generateRandomHex(theme, i, monoHue) }))
     );
+  };
+
+  const regeneratePalette = () => {
+    applyThemePalette(harmonyType);
   };
 
   const toggleColorLock = (index: number) => {
@@ -225,12 +247,13 @@ export const SocialCreativeSuite: React.FC<SocialCreativeSuiteProps> = ({ initia
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-500">Theme:</span>
-              <div className="flex gap-1.5">
-                {(['vibrant', 'pastel', 'warm', 'cool'] as const).map((t) => (
+              <div className="flex flex-wrap gap-1.5">
+                {(['vibrant', 'pastel', 'monochrome', 'warm', 'cool'] as const).map((t) => (
                   <button
                     key={t}
                     onClick={() => {
                       setHarmonyType(t);
+                      applyThemePalette(t);
                     }}
                     className={`px-2.5 py-1 text-xs rounded-lg font-bold capitalize transition-all ${
                       harmonyType === t

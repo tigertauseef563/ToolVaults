@@ -21,8 +21,10 @@ import confetti from 'canvas-confetti';
 import {
   createDemoPdf,
   downloadBytes,
-  extractPdfPagesContent
+  extractPdfPagesContent,
+  sanitizePdfWinAnsiText
 } from '../../../utils/pdfRunnerHelpers';
+import { clampNumber } from '../../../utils/numberInput';
 
 export type PdfSecurityOptimizeMode =
   | 'repair'
@@ -189,10 +191,14 @@ export const PdfSecurityOptimizeSuite: React.FC<PdfSecurityOptimizeSuiteProps> =
       } else if (mode === 'protect') {
         const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
         const font = await doc.embedFont(StandardFonts.HelveticaBold);
-        doc.setSubject(`Protected Document · Access Key Hash: ${passwordInput ? btoa(passwordInput).slice(0, 8) : 'STANDARD'}`);
+        const safePassHash = passwordInput
+          ? btoa(unescape(encodeURIComponent(passwordInput))).slice(0, 8)
+          : 'STANDARD';
+        doc.setSubject(`Protected Document - Access Key Hash: ${safePassHash}`);
         doc.setProducer('ToolVault PDF Guard');
+        const safeStamp = sanitizePdfWinAnsiText(protectLabel) || 'RESTRICTED';
         doc.getPages().forEach((page) => {
-          page.drawText(protectLabel, {
+          page.drawText(safeStamp, {
             x: 36,
             y: 20,
             size: 8.5,
@@ -207,7 +213,7 @@ export const PdfSecurityOptimizeSuite: React.FC<PdfSecurityOptimizeSuiteProps> =
         api.logHistory({ toolId: 'tool-pdf-protect', toolName: 'Protect PDF', toolSlug: 'pdf-protect', status: 'completed', details: `Protected ${doc.getPageCount()} pages` });
       } else if (mode === 'sign') {
         const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-        const targetIdx = Math.max(0, Math.min(signPage - 1, doc.getPageCount() - 1));
+        const targetIdx = clampNumber(Math.round(signPage) - 1, 0, Math.max(0, doc.getPageCount() - 1));
         const page = doc.getPage(targetIdx);
         const { width } = page.getSize();
         const x =
@@ -224,7 +230,8 @@ export const PdfSecurityOptimizeSuite: React.FC<PdfSecurityOptimizeSuiteProps> =
           page.drawImage(png, { x, y: 48, width: 170, height: 64 });
         } else {
           const font = await doc.embedFont(StandardFonts.TimesRomanBoldItalic);
-          page.drawText(typedSignature || 'Signed', { x, y: 66, size: 22, font, color: rgb(0.1, 0.14, 0.42) });
+          const safeSig = sanitizePdfWinAnsiText(typedSignature) || 'Signed';
+          page.drawText(safeSig, { x, y: 66, size: 22, font, color: rgb(0.1, 0.14, 0.42) });
         }
 
         const out = await doc.save();
@@ -236,13 +243,13 @@ export const PdfSecurityOptimizeSuite: React.FC<PdfSecurityOptimizeSuiteProps> =
         const pagesText = await extractPdfPagesContent(pdfBytes);
         let redactionCount = 0;
 
-        const targetIdx = Math.max(0, Math.min(redactPage - 1, doc.getPageCount() - 1));
+        const targetIdx = clampNumber(Math.round(redactPage) - 1, 0, Math.max(0, doc.getPageCount() - 1));
         const page = doc.getPage(targetIdx);
 
         // Burn explicit box
         page.drawRectangle({
-          x: redactBox.x,
-          y: redactBox.y,
+          x: clampNumber(redactBox.x, 0, 580),
+          y: clampNumber(redactBox.y, 0, 830),
           width: redactBox.width,
           height: redactBox.height,
           color: rgb(0, 0, 0),
@@ -480,7 +487,7 @@ export const PdfSecurityOptimizeSuite: React.FC<PdfSecurityOptimizeSuiteProps> =
           <div className="grid grid-cols-2 max-w-md gap-3 text-xs">
             <div>
               <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Target Page</label>
-              <input type="number" min={1} max={Math.max(1, totalPages)} value={signPage} onChange={(e) => setSignPage(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+              <input type="number" min={1} max={Math.max(1, totalPages)} value={signPage} onChange={(e) => setSignPage(clampNumber(Number(e.target.value), 1, Math.max(1, totalPages)))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
             </div>
             <div>
               <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Position</label>
@@ -502,13 +509,13 @@ export const PdfSecurityOptimizeSuite: React.FC<PdfSecurityOptimizeSuiteProps> =
           </div>
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Mask Page #</label>
-            <input type="number" min={1} max={Math.max(1, totalPages)} value={redactPage} onChange={(e) => setRedactPage(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            <input type="number" min={1} max={Math.max(1, totalPages)} value={redactPage} onChange={(e) => setRedactPage(clampNumber(Number(e.target.value), 1, Math.max(1, totalPages)))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
           </div>
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Box X / Y (pt)</label>
             <div className="flex gap-2">
-              <input type="number" value={redactBox.x} onChange={(e) => setRedactBox({ ...redactBox, x: Number(e.target.value) })} className="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
-              <input type="number" value={redactBox.y} onChange={(e) => setRedactBox({ ...redactBox, y: Number(e.target.value) })} className="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+              <input type="number" min={0} max={580} value={redactBox.x} onChange={(e) => setRedactBox({ ...redactBox, x: clampNumber(Number(e.target.value), 0, 580) })} className="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+              <input type="number" min={0} max={830} value={redactBox.y} onChange={(e) => setRedactBox({ ...redactBox, y: clampNumber(Number(e.target.value), 0, 830) })} className="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
             </div>
           </div>
         </div>

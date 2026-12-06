@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Upload, Download, RefreshCw, Sliders, Sparkles, Layers, Archive, Eye, Wand2 } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Upload, Download, RefreshCw, Sliders, Sparkles, Layers, Archive, Eye, Wand2, AlertCircle } from 'lucide-react';
 import JSZip from 'jszip';
 import { api } from '../../../services/api';
 import confetti from 'canvas-confetti';
@@ -14,6 +14,7 @@ interface ImageItem {
   savingsPercent?: number;
   width?: number;
   height?: number;
+  error?: string;
 }
 
 export const ImageCompressorTool: React.FC = () => {
@@ -26,7 +27,22 @@ export const ImageCompressorTool: React.FC = () => {
   const [zipping, setZipping] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const filesRef = useRef<ImageItem[]>([]);
+
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
+
+  useEffect(() => {
+    return () => {
+      filesRef.current.forEach((f) => {
+        URL.revokeObjectURL(f.originalUrl);
+        if (f.compressedUrl) URL.revokeObjectURL(f.compressedUrl);
+      });
+    };
+  }, []);
 
   const handleFiles = (selectedFiles: FileList | null) => {
     if (!selectedFiles) return;
@@ -159,12 +175,13 @@ export const ImageCompressorTool: React.FC = () => {
           bestBlob = await canvasToBlobPromise(canvas, effectiveFormat, quality / 100);
         }
 
-        if (!bestBlob) return resolve(item);
+        if (!bestBlob) return resolve({ ...item, error: 'Encoding failed' });
+        if (item.compressedUrl) URL.revokeObjectURL(item.compressedUrl);
         const compressedUrl = URL.createObjectURL(bestBlob);
         const compressedSize = bestBlob.size;
         const savingsPercent = Math.max(
           0,
-          Math.round(((item.originalSize - compressedSize) / item.originalSize) * 100)
+          Math.round(((item.originalSize - compressedSize) / Math.max(1, item.originalSize)) * 100)
         );
 
         resolve({
@@ -175,7 +192,11 @@ export const ImageCompressorTool: React.FC = () => {
           savingsPercent,
           width: canvas.width,
           height: canvas.height,
+          error: undefined,
         });
+      };
+      img.onerror = () => {
+        resolve({ ...item, error: `Could not decode "${item.file.name}".` });
       };
       img.src = item.originalUrl;
     });
@@ -184,26 +205,34 @@ export const ImageCompressorTool: React.FC = () => {
   const handleCompressAll = async () => {
     if (files.length === 0) return;
     setProcessing(true);
+    setErrorMsg(null);
 
-    const updated = await Promise.all(files.map((item) => compressSingleImage(item)));
-    setFiles(updated);
-    setProcessing(false);
+    try {
+      const updated = await Promise.all(files.map((item) => compressSingleImage(item)));
+      setFiles(updated);
+      const failedCount = updated.filter((u) => u.error).length;
+      if (failedCount > 0) {
+        setErrorMsg(`${failedCount} image(s) could not be decoded cleanly.`);
+      } else {
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.85 } });
+      }
 
-    confetti({ particleCount: 50, spread: 60, origin: { y: 0.85 } });
-
-    const totalSaved = updated.reduce(
-      (acc, cur) => acc + Math.max(0, cur.originalSize - (cur.compressedSize || cur.originalSize)),
-      0
-    );
-    api.logHistory({
-      toolId: 'tool-img-compress',
-      toolName: 'Image Compressor',
-      toolSlug: 'image-compressor',
-      status: 'completed',
-      details: `Compressed ${updated.length} image(s). Saved ${(totalSaved / (1024 * 1024)).toFixed(2)} MB.`,
-      fileName: updated[0]?.file.name,
-      fileSize: `${((updated[0]?.originalSize || 0) / 1024).toFixed(1)} KB`,
-    });
+      const totalSaved = updated.reduce(
+        (acc, cur) => acc + Math.max(0, cur.originalSize - (cur.compressedSize || cur.originalSize)),
+        0
+      );
+      api.logHistory({
+        toolId: 'tool-img-compress',
+        toolName: 'Image Compressor',
+        toolSlug: 'image-compressor',
+        status: 'completed',
+        details: `Compressed ${updated.length} image(s). Saved ${(totalSaved / (1024 * 1024)).toFixed(2)} MB.`,
+        fileName: updated[0]?.file.name,
+        fileSize: `${((updated[0]?.originalSize || 0) / 1024).toFixed(1)} KB`,
+      });
+    } finally {
+      setProcessing(false);
+    }
   };
 
   const handleDownloadAllZip = async () => {
@@ -459,8 +488,13 @@ export const ImageCompressorTool: React.FC = () => {
             <button
               id="clear-images-btn"
               onClick={() => {
+                files.forEach((f) => {
+                  URL.revokeObjectURL(f.originalUrl);
+                  if (f.compressedUrl) URL.revokeObjectURL(f.compressedUrl);
+                });
                 setFiles([]);
                 setPreviewIdx(null);
+                setErrorMsg(null);
               }}
               className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
             >
@@ -498,6 +532,13 @@ export const ImageCompressorTool: React.FC = () => {
               )}
             </button>
           </div>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
         </div>
       )}
 

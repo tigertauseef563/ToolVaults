@@ -64,7 +64,7 @@ export const INITIAL_TOOLS: Tool[] = [
     faq: [
       { question: 'Can I lock aspect ratio?', answer: 'Yes, locking the aspect ratio automatically calculates proportional height whenever width changes.' }
     ],
-    relatedToolSlugs: ['image-compressor', 'image-cropper', 'thumbnail-resizer']
+    relatedToolSlugs: ['image-compressor', 'image-cropper', 'image-converter']
   },
   {
     id: 'tool-img-convert',
@@ -115,7 +115,7 @@ export const INITIAL_TOOLS: Tool[] = [
       'Click Crop and save the bounded image.'
     ],
     faq: [{ question: 'Is the original file modified?', answer: 'No, a new cropped canvas is generated for download.' }],
-    relatedToolSlugs: ['image-resizer', 'thumbnail-resizer']
+    relatedToolSlugs: ['image-resizer', 'image-converter']
   },
   {
     id: 'tool-img-metadata',

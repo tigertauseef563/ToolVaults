@@ -24,8 +24,10 @@ import {
   downloadBytes,
   createDemoPdf,
   createDemoFormPdf,
-  renderPdfPagePreview
+  renderPdfPagePreview,
+  sanitizePdfWinAnsiText
 } from '../../../utils/pdfRunnerHelpers';
+import { clampNumber } from '../../../utils/numberInput';
 
 export type OrganizeEditMode =
   | 'remove-pages'
@@ -386,16 +388,18 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
       } else if (mode === 'page-numbers') {
         const font = await srcDoc.embedFont(StandardFonts.HelveticaBold);
         const docPages = srcDoc.getPages();
+        const safeStart = clampNumber(startNum, 1, 9999);
+        const safeFontSize = clampNumber(numFontSize, 6, 36);
         docPages.forEach((page, idx) => {
           const { width, height } = page.getSize();
-          const num = startNum + idx;
+          const num = safeStart + idx;
           const label =
             numFormat === 'of'
               ? `${num} / ${docPages.length}`
               : numFormat === 'page'
               ? `Page ${num}`
               : `${num}`;
-          const textWidth = font.widthOfTextAtSize(label, numFontSize);
+          const textWidth = font.widthOfTextAtSize(label, safeFontSize);
           let x = width / 2 - textWidth / 2;
           let y = 24;
           if (numPosition === 'bottom-right') x = width - textWidth - 32;
@@ -404,7 +408,7 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
             x = width - textWidth - 32;
             y = height - 32;
           }
-          page.drawText(label, { x, y, size: numFontSize, font, color: rgb(0.25, 0.3, 0.4) });
+          page.drawText(label, { x, y, size: safeFontSize, font, color: rgb(0.25, 0.3, 0.4) });
         });
         const out = await srcDoc.save();
         downloadBytes(out, `numbered-${fileName || 'document.pdf'}`);
@@ -419,17 +423,20 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
             ? rgb(0.3, 0.27, 0.88)
             : rgb(0.35, 0.4, 0.48);
         const docPages = srcDoc.getPages();
+        const safeWmText = sanitizePdfWinAnsiText(wmText) || 'CONFIDENTIAL';
+        const safeWmFontSize = clampNumber(wmFontSize, 10, 120);
+        const safeWmAngle = clampNumber(wmAngle, -180, 180);
         docPages.forEach((page) => {
           const { width, height } = page.getSize();
-          const textW = font.widthOfTextAtSize(wmText || 'CONFIDENTIAL', wmFontSize);
-          page.drawText(wmText || 'CONFIDENTIAL', {
+          const textW = font.widthOfTextAtSize(safeWmText, safeWmFontSize);
+          page.drawText(safeWmText, {
             x: Math.max(40, width / 2 - textW / 2.4),
             y: height / 2,
-            size: wmFontSize,
+            size: safeWmFontSize,
             font,
             color,
             opacity: wmOpacity,
-            rotate: degrees(wmAngle),
+            rotate: degrees(safeWmAngle),
           });
         });
         const out = await srcDoc.save();
@@ -438,19 +445,23 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
         api.logHistory({ toolId: 'tool-pdf-watermark', toolName: 'Add Watermark', toolSlug: 'pdf-watermark', status: 'completed', details: `Watermarked ${docPages.length} pages` });
       } else if (mode === 'crop') {
         const docPages = srcDoc.getPages();
+        const sTop = clampNumber(cropTop, 0, 300);
+        const sBottom = clampNumber(cropBottom, 0, 300);
+        const sLeft = clampNumber(cropLeft, 0, 300);
+        const sRight = clampNumber(cropRight, 0, 300);
         docPages.forEach((page) => {
           const { width, height } = page.getSize();
-          const newWidth = Math.max(72, width - cropLeft - cropRight);
-          const newHeight = Math.max(72, height - cropTop - cropBottom);
-          page.setCropBox(cropLeft, cropBottom, newWidth, newHeight);
+          const newWidth = Math.max(72, width - sLeft - sRight);
+          const newHeight = Math.max(72, height - sTop - sBottom);
+          page.setCropBox(sLeft, sBottom, newWidth, newHeight);
         });
         const out = await srcDoc.save();
         downloadBytes(out, `cropped-${fileName || 'document.pdf'}`);
-        setResultMsg(`Applied crop margins (${cropTop}/${cropBottom}/${cropLeft}/${cropRight} pt) to ${docPages.length} pages.`);
+        setResultMsg(`Applied crop margins (${sTop}/${sBottom}/${sLeft}/${sRight} pt) to ${docPages.length} pages.`);
         api.logHistory({ toolId: 'tool-pdf-crop', toolName: 'Crop PDF', toolSlug: 'pdf-crop', status: 'completed', details: `Cropped ${docPages.length} pages` });
       } else if (mode === 'editor') {
         const font = await srcDoc.embedFont(StandardFonts.HelveticaBold);
-        const targetIdx = Math.max(0, Math.min(editPageNum - 1, srcDoc.getPageCount() - 1));
+        const targetIdx = clampNumber(Math.round(editPageNum) - 1, 0, Math.max(0, srcDoc.getPageCount() - 1));
         const page = srcDoc.getPage(targetIdx);
         const colorMap = {
           indigo: rgb(0.28, 0.25, 0.88),
@@ -458,23 +469,27 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
           rose: rgb(0.85, 0.18, 0.28),
           slate: rgb(0.1, 0.15, 0.22),
         };
-        const textWidth = font.widthOfTextAtSize(editText || 'Note', editSize);
+        const safeEditText = sanitizePdfWinAnsiText(editText) || 'Note';
+        const safeEditSize = clampNumber(editSize, 6, 72);
+        const safeEditX = clampNumber(editX, 0, 595);
+        const safeEditY = clampNumber(editY, 0, 842);
+        const textWidth = font.widthOfTextAtSize(safeEditText, safeEditSize);
         if (addHighlightBox) {
           page.drawRectangle({
-            x: editX - 8,
-            y: editY - 6,
+            x: Math.max(0, safeEditX - 8),
+            y: Math.max(0, safeEditY - 6),
             width: textWidth + 16,
-            height: editSize + 14,
+            height: safeEditSize + 14,
             color: rgb(0.98, 0.95, 0.65),
             opacity: 0.75,
             borderColor: colorMap[editColor],
             borderWidth: 1,
           });
         }
-        page.drawText(editText || 'Note', {
-          x: editX,
-          y: editY,
-          size: editSize,
+        page.drawText(safeEditText, {
+          x: safeEditX,
+          y: safeEditY,
+          size: safeEditSize,
           font,
           color: colorMap[editColor],
         });
@@ -493,7 +508,7 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
             } else if (field.type === 'dropdown') {
               form.getDropdown(field.name).select(String(field.value));
             } else {
-              form.getTextField(field.name).setText(String(field.value));
+              form.getTextField(field.name).setText(sanitizePdfWinAnsiText(String(field.value)));
             }
           } catch {}
         }
@@ -716,8 +731,9 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
             <input
               type="number"
               min={1}
+              max={9999}
               value={startNum}
-              onChange={(e) => setStartNum(Math.max(1, Number(e.target.value)))}
+              onChange={(e) => setStartNum(clampNumber(Number(e.target.value), 1, 9999))}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
             />
           </div>
@@ -725,10 +741,10 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
             <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Font Size (pt)</label>
             <input
               type="number"
-              min={8}
-              max={24}
+              min={6}
+              max={36}
               value={numFontSize}
-              onChange={(e) => setNumFontSize(Number(e.target.value))}
+              onChange={(e) => setNumFontSize(clampNumber(Number(e.target.value), 6, 36))}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
             />
           </div>
@@ -774,10 +790,10 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
             <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Font Size ({wmFontSize} pt)</label>
             <input
               type="number"
-              min={16}
-              max={84}
+              min={10}
+              max={120}
               value={wmFontSize}
-              onChange={(e) => setWmFontSize(Number(e.target.value))}
+              onChange={(e) => setWmFontSize(clampNumber(Number(e.target.value), 10, 120))}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
             />
           </div>
@@ -785,10 +801,10 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
             <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Angle ({wmAngle}°)</label>
             <input
               type="number"
-              min={-90}
-              max={90}
+              min={-180}
+              max={180}
               value={wmAngle}
-              onChange={(e) => setWmAngle(Number(e.target.value))}
+              onChange={(e) => setWmAngle(clampNumber(Number(e.target.value), -180, 180))}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
             />
           </div>
@@ -799,19 +815,19 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div>
             <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Top Margin (pt)</label>
-            <input type="number" min={0} max={250} value={cropTop} onChange={(e) => setCropTop(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            <input type="number" min={0} max={300} value={cropTop} onChange={(e) => setCropTop(clampNumber(Number(e.target.value), 0, 300))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
           </div>
           <div>
             <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Bottom Margin (pt)</label>
-            <input type="number" min={0} max={250} value={cropBottom} onChange={(e) => setCropBottom(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            <input type="number" min={0} max={300} value={cropBottom} onChange={(e) => setCropBottom(clampNumber(Number(e.target.value), 0, 300))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
           </div>
           <div>
             <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Left Margin (pt)</label>
-            <input type="number" min={0} max={200} value={cropLeft} onChange={(e) => setCropLeft(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            <input type="number" min={0} max={300} value={cropLeft} onChange={(e) => setCropLeft(clampNumber(Number(e.target.value), 0, 300))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
           </div>
           <div>
             <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Right Margin (pt)</label>
-            <input type="number" min={0} max={200} value={cropRight} onChange={(e) => setCropRight(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            <input type="number" min={0} max={300} value={cropRight} onChange={(e) => setCropRight(clampNumber(Number(e.target.value), 0, 300))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
           </div>
         </div>
       )}
@@ -825,7 +841,7 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
             </div>
             <div>
               <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Target Page (1–{Math.max(1, totalPages)})</label>
-              <input type="number" min={1} max={Math.max(1, totalPages)} value={editPageNum} onChange={(e) => setEditPageNum(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+              <input type="number" min={1} max={Math.max(1, totalPages)} value={editPageNum} onChange={(e) => setEditPageNum(clampNumber(Number(e.target.value), 1, Math.max(1, totalPages)))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
             </div>
             <div>
               <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Text Color</label>
@@ -838,15 +854,15 @@ export const PdfOrganizeEditSuite: React.FC<PdfOrganizeEditSuiteProps> = ({
             </div>
             <div>
               <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">X Position (pt)</label>
-              <input type="number" min={10} max={520} value={editX} onChange={(e) => setEditX(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+              <input type="number" min={0} max={595} value={editX} onChange={(e) => setEditX(clampNumber(Number(e.target.value), 0, 595))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
             </div>
             <div>
               <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Y Position (pt)</label>
-              <input type="number" min={20} max={800} value={editY} onChange={(e) => setEditY(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+              <input type="number" min={0} max={842} value={editY} onChange={(e) => setEditY(clampNumber(Number(e.target.value), 0, 842))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
             </div>
             <div>
               <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Font Size</label>
-              <input type="number" min={8} max={42} value={editSize} onChange={(e) => setEditSize(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+              <input type="number" min={6} max={72} value={editSize} onChange={(e) => setEditSize(clampNumber(Number(e.target.value), 6, 72))} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
             </div>
             <label className="flex items-center gap-2 pt-5 font-semibold text-slate-700 dark:text-slate-300">
               <input type="checkbox" checked={addHighlightBox} onChange={(e) => setAddHighlightBox(e.target.checked)} />

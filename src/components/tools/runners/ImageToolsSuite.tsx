@@ -12,9 +12,11 @@ import {
   Info,
   ShieldCheck,
   Maximize2,
-  Wand2
+  Wand2,
+  AlertCircle
 } from 'lucide-react';
 import { api } from '../../../services/api';
+import { clampNumber } from '../../../utils/numberInput';
 
 interface ImageToolsSuiteProps {
   initialTool?: 'resizer' | 'converter' | 'cropper' | 'metadata';
@@ -61,6 +63,27 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
 
   // 4. Metadata State
   const [metadataList, setMetadataList] = useState<Array<{ key: string; value: string }>>([]);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const activeUrlsRef = useRef<{ src?: string; resized?: string; converted?: string; cropped?: string }>({});
+  useEffect(() => {
+    activeUrlsRef.current = {
+      src: sourceImage?.url,
+      resized: resizedPreviewUrl || undefined,
+      converted: convertedUrl || undefined,
+      cropped: croppedUrl || undefined,
+    };
+  }, [sourceImage, resizedPreviewUrl, convertedUrl, croppedUrl]);
+
+  useEffect(() => {
+    return () => {
+      const u = activeUrlsRef.current;
+      if (u.src) URL.revokeObjectURL(u.src);
+      if (u.resized) URL.revokeObjectURL(u.resized);
+      if (u.converted) URL.revokeObjectURL(u.converted);
+      if (u.cropped) URL.revokeObjectURL(u.cropped);
+    };
+  }, []);
 
   const copyToClipboard = (text: string, id: string) => {
     if (navigator.clipboard?.writeText) {
@@ -124,29 +147,44 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
   const handleFileSelect = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const file = files[0];
-    if (!file.type.startsWith('image/')) return;
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('Please select a valid image file (PNG, JPG, WebP, SVG, or GIF).');
+      return;
+    }
 
+    setErrorMsg(null);
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = async () => {
+      if (sourceImage?.url) URL.revokeObjectURL(sourceImage.url);
+      if (resizedPreviewUrl) URL.revokeObjectURL(resizedPreviewUrl);
+      if (convertedUrl) URL.revokeObjectURL(convertedUrl);
+      if (croppedUrl) URL.revokeObjectURL(croppedUrl);
+
+      const natW = Math.max(1, img.naturalWidth || 512);
+      const natH = Math.max(1, img.naturalHeight || 512);
       setSourceImage({
         file,
         name: file.name,
         url,
-        width: img.naturalWidth,
-        height: img.naturalHeight,
+        width: natW,
+        height: natH,
         size: file.size,
         type: file.type,
       });
-      setResizeWidth(img.naturalWidth);
-      setResizeHeight(img.naturalHeight);
-      setResizeRatio(img.naturalWidth / img.naturalHeight);
+      setResizeWidth(natW);
+      setResizeHeight(natH);
+      setResizeRatio(natW / natH);
       setResizedPreviewUrl(null);
       setConvertedUrl(null);
       setCroppedUrl(null);
 
-      const meta = await inspectBinaryMetadata(file, img.naturalWidth, img.naturalHeight);
+      const meta = await inspectBinaryMetadata(file, natW, natH);
       setMetadataList(meta);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setErrorMsg(`Could not decode "${file.name}". Please try another image file.`);
     };
     img.src = url;
   };
@@ -180,37 +218,47 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
 
   // Resizer dimension changes with aspect ratio lock
   const handleWidthChange = (w: number) => {
-    setResizeWidth(w);
-    if (maintainAspect && resizeRatio) {
-      setResizeHeight(Math.round(w / resizeRatio));
+    const safeW = clampNumber(w, 1, 10000);
+    setResizeWidth(safeW);
+    if (maintainAspect && resizeRatio > 0) {
+      setResizeHeight(clampNumber(Math.round(safeW / resizeRatio), 1, 10000));
     }
   };
 
   const handleHeightChange = (h: number) => {
-    setResizeHeight(h);
-    if (maintainAspect && resizeRatio) {
-      setResizeWidth(Math.round(h * resizeRatio));
+    const safeH = clampNumber(h, 1, 10000);
+    setResizeHeight(safeH);
+    if (maintainAspect && resizeRatio > 0) {
+      setResizeWidth(clampNumber(Math.round(safeH * resizeRatio), 1, 10000));
     }
   };
 
   // Perform canvas resize
   const processResize = () => {
     if (!sourceImage) return;
+    setErrorMsg(null);
     setResizing(true);
+    const safeW = clampNumber(resizeWidth, 1, 10000);
+    const safeH = clampNumber(resizeHeight, 1, 10000);
     const canvas = document.createElement('canvas');
-    canvas.width = resizeWidth;
-    canvas.height = resizeHeight;
+    canvas.width = safeW;
+    canvas.height = safeH;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      setResizing(false);
+      setErrorMsg('Browser canvas 2D context is unavailable.');
+      return;
+    }
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
     const img = new Image();
     img.onload = () => {
-      ctx.drawImage(img, 0, 0, resizeWidth, resizeHeight);
+      ctx.drawImage(img, 0, 0, safeW, safeH);
       canvas.toBlob((blob) => {
         if (blob) {
+          if (resizedPreviewUrl) URL.revokeObjectURL(resizedPreviewUrl);
           const url = URL.createObjectURL(blob);
           setResizedPreviewUrl(url);
           api.logHistory({
@@ -218,11 +266,17 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
             toolName: 'Image Resizer',
             toolSlug: 'image-resizer',
             status: 'completed',
-            details: `Resized to ${resizeWidth}x${resizeHeight}`
+            details: `Resized to ${safeW}x${safeH}`
           }).catch(() => {});
+        } else {
+          setErrorMsg('Failed to encode resized image.');
         }
         setResizing(false);
-      }, sourceImage.type || 'image/jpeg', 0.92);
+      }, sourceImage.type === 'image/png' || sourceImage.type === 'image/webp' ? sourceImage.type : 'image/jpeg', 0.92);
+    };
+    img.onerror = () => {
+      setResizing(false);
+      setErrorMsg('Failed to load image for resizing.');
     };
     img.src = sourceImage.url;
   };
@@ -230,12 +284,17 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
   // Perform canvas format conversion
   const processConvert = () => {
     if (!sourceImage) return;
+    setErrorMsg(null);
     setConverting(true);
     const canvas = document.createElement('canvas');
     canvas.width = sourceImage.width;
     canvas.height = sourceImage.height;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      setConverting(false);
+      setErrorMsg('Browser canvas 2D context is unavailable.');
+      return;
+    }
 
     const img = new Image();
     img.onload = () => {
@@ -248,6 +307,7 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
       canvas.toBlob(
         (blob) => {
           if (blob) {
+            if (convertedUrl) URL.revokeObjectURL(convertedUrl);
             const url = URL.createObjectURL(blob);
             setConvertedUrl(url);
             setConvertedSize(blob.size);
@@ -258,6 +318,8 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
               status: 'completed',
               details: `Converted to ${targetFormat.split('/')[1].toUpperCase()} at ${conversionQuality}% quality`
             }).catch(() => {});
+          } else {
+            setErrorMsg('Failed to encode converted image.');
           }
           setConverting(false);
         },
@@ -265,12 +327,17 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
         conversionQuality / 100
       );
     };
+    img.onerror = () => {
+      setConverting(false);
+      setErrorMsg('Failed to load image for conversion.');
+    };
     img.src = sourceImage.url;
   };
 
   // Perform canvas crop
   const processCrop = () => {
     if (!sourceImage) return;
+    setErrorMsg(null);
     const canvas = document.createElement('canvas');
 
     let targetW = sourceImage.width;
@@ -303,16 +370,18 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
       }
     }
 
-    // Apply zoom scale
+    // Apply zoom scale safely without exceeding source dimensions
     const zoomFactor = cropperZoom / 100;
-    const finalW = Math.max(50, Math.round(targetW / zoomFactor));
-    const finalH = Math.max(50, Math.round(targetH / zoomFactor));
+    const minCropDimW = Math.min(sourceImage.width, 50);
+    const minCropDimH = Math.min(sourceImage.height, 50);
+    const finalW = Math.min(sourceImage.width, Math.max(minCropDimW, Math.round(targetW / zoomFactor)));
+    const finalH = Math.min(sourceImage.height, Math.max(minCropDimH, Math.round(targetH / zoomFactor)));
 
     const startX = Math.max(0, Math.min(sourceImage.width - finalW, (sourceImage.width - finalW) / 2 + cropOffsetX));
     const startY = Math.max(0, Math.min(sourceImage.height - finalH, (sourceImage.height - finalH) / 2 + cropOffsetY));
 
-    canvas.width = targetW;
-    canvas.height = targetH;
+    canvas.width = Math.max(1, targetW);
+    canvas.height = Math.max(1, targetH);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -321,9 +390,10 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
 
     const img = new Image();
     img.onload = () => {
-      ctx.drawImage(img, startX, startY, finalW, finalH, 0, 0, targetW, targetH);
+      ctx.drawImage(img, startX, startY, finalW, finalH, 0, 0, canvas.width, canvas.height);
       canvas.toBlob((blob) => {
         if (blob) {
+          if (croppedUrl) URL.revokeObjectURL(croppedUrl);
           const url = URL.createObjectURL(blob);
           setCroppedUrl(url);
           api.logHistory({
@@ -336,6 +406,7 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
         }
       }, 'image/png');
     };
+    img.onerror = () => setErrorMsg('Failed to load image for cropping.');
     img.src = sourceImage.url;
   };
 
@@ -356,10 +427,12 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `clean-${sourceImage.name}`;
+        a.download = `clean-${sourceImage.name.replace(/\.[^/.]+$/, '')}.png`;
         a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
       }, 'image/png');
     };
+    img.onerror = () => setErrorMsg('Failed to strip image metadata.');
     img.src = sourceImage.url;
   };
 
@@ -391,6 +464,14 @@ export const ImageToolsSuite: React.FC<ImageToolsSuiteProps> = ({ initialTool = 
           );
         })}
       </div>
+
+      {/* Error Banner */}
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {/* Main Upload Dropzone */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6">

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, GraduationCap, Calculator, Award, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { Plus, Trash2, GraduationCap, Award } from 'lucide-react';
 import { api } from '../../../services/api';
 import confetti from 'canvas-confetti';
+import { clampNumber } from '../../../utils/numberInput';
 
 interface Course {
   id: string;
@@ -128,9 +129,9 @@ export const GpaCalculatorTool: React.FC = () => {
             id="prior-credits-input"
             type="number"
             min="0"
-            max="200"
+            max="400"
             value={priorCredits}
-            onChange={(e) => setPriorCredits(Number(e.target.value) || 0)}
+            onChange={(e) => setPriorCredits(clampNumber(Number(e.target.value), 0, 400))}
             className="w-full px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
           />
         </div>
@@ -145,7 +146,7 @@ export const GpaCalculatorTool: React.FC = () => {
             min="0"
             max="4.0"
             value={priorGpa}
-            onChange={(e) => setPriorGpa(Number(e.target.value) || 0)}
+            onChange={(e) => setPriorGpa(clampNumber(Number(e.target.value), 0, 4.0))}
             className="w-full px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
           />
         </div>

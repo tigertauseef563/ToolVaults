@@ -18,7 +18,8 @@ import confetti from 'canvas-confetti';
 import {
   createDemoPdf,
   downloadBytes,
-  extractPdfPagesContent
+  extractPdfPagesContent,
+  sanitizePdfWinAnsiText
 } from '../../../utils/pdfRunnerHelpers';
 
 export type OfficeConvertMode =
@@ -74,20 +75,23 @@ async function buildTextPdf(title: string, sections: { heading?: string; bodyLin
     let page = doc.addPage(pageSize);
     let y = height - 56;
 
-    if (sIdx === 0 && title) {
-      page.drawText(title, { x: marginX, y, size: 17, font: bold, color: rgb(0.16, 0.22, 0.55) });
+    const safeTitle = sanitizePdfWinAnsiText(title);
+    if (sIdx === 0 && safeTitle) {
+      page.drawText(safeTitle, { x: marginX, y, size: 17, font: bold, color: rgb(0.16, 0.22, 0.55) });
       y -= 28;
     }
 
     const sec = sections[sIdx];
-    if (sec.heading) {
-      page.drawText(sec.heading, { x: marginX, y, size: 13.5, font: bold, color: rgb(0.1, 0.14, 0.24) });
+    const safeHeading = sec.heading ? sanitizePdfWinAnsiText(sec.heading) : '';
+    if (safeHeading) {
+      page.drawText(safeHeading, { x: marginX, y, size: 13.5, font: bold, color: rgb(0.1, 0.14, 0.24) });
       y -= 22;
     }
 
     for (const rawLine of sec.bodyLines) {
+      const safeLine = sanitizePdfWinAnsiText(rawLine);
       // Wrap long lines cleanly
-      const words = rawLine.split(/\s+/);
+      const words = safeLine.split(/\s+/);
       let line = '';
       for (const word of words) {
         const candidate = line ? `${line} ${word}` : word;

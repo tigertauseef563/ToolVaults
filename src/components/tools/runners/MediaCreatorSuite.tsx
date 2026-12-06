@@ -110,6 +110,14 @@ function extractYouTubeId(input: string): string | null {
   return null;
 }
 
+function getAudioContextCtor(): typeof AudioContext | null {
+  return (
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext ||
+    null
+  );
+}
+
 export const MediaCreatorSuite: React.FC<MediaCreatorSuiteProps> = ({
   initialMode = 'yt-thumbnail',
 }) => {
@@ -208,7 +216,9 @@ export const MediaCreatorSuite: React.FC<MediaCreatorSuiteProps> = ({
       const stream = canvas.captureStream(30);
 
       // Attach gentle Web Audio tone
-      const audioCtx = new AudioContext();
+      const AudioCtx = getAudioContextCtor();
+      if (!AudioCtx) throw new Error('Web Audio API unavailable');
+      const audioCtx = new AudioCtx();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       const dest = audioCtx.createMediaStreamDestination();
@@ -298,7 +308,9 @@ export const MediaCreatorSuite: React.FC<MediaCreatorSuiteProps> = ({
     setErrorMsg(null);
     try {
       const arrayBuf = await videoFile.arrayBuffer();
-      const audioCtx = new AudioContext();
+      const AudioCtx = getAudioContextCtor();
+      if (!AudioCtx) throw new Error('Web Audio API unavailable');
+      const audioCtx = new AudioCtx();
       const decoded = await audioCtx.decodeAudioData(arrayBuf);
       const wavBlob = encodeWavFromAudioBuffer(decoded);
       await audioCtx.close();
@@ -391,7 +403,9 @@ export const MediaCreatorSuite: React.FC<MediaCreatorSuiteProps> = ({
     setStatusMsg(null);
     try {
       const buf = await file.arrayBuffer();
-      const ctx = new AudioContext();
+      const AudioCtx = getAudioContextCtor();
+      if (!AudioCtx) throw new Error('Web Audio API unavailable');
+      const ctx = new AudioCtx();
       const decoded = await ctx.decodeAudioData(buf);
       await ctx.close();
       setAudioBuffer(decoded);
@@ -441,7 +455,12 @@ export const MediaCreatorSuite: React.FC<MediaCreatorSuiteProps> = ({
       setIsPlayingPreview(false);
       return;
     }
-    const ctx = new AudioContext();
+    const AudioCtx = getAudioContextCtor();
+    if (!AudioCtx) {
+      setErrorMsg('Audio playback is not supported in this browser.');
+      return;
+    }
+    const ctx = new AudioCtx();
     previewCtxRef.current = ctx;
     const source = ctx.createBufferSource();
     source.buffer = audioBuffer;
@@ -512,18 +531,36 @@ export const MediaCreatorSuite: React.FC<MediaCreatorSuiteProps> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const activeStreamRef = useRef<MediaStream | null>(null);
   const recTimerRef = useRef<number | null>(null);
+  const recPreviewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    recPreviewUrlRef.current = recPreviewUrl;
+  }, [recPreviewUrl]);
 
   useEffect(() => {
     return () => {
       if (recTimerRef.current) window.clearInterval(recTimerRef.current);
       activeStreamRef.current?.getTracks().forEach((t) => t.stop());
-      if (recPreviewUrl) URL.revokeObjectURL(recPreviewUrl);
+      if (recPreviewUrlRef.current) URL.revokeObjectURL(recPreviewUrlRef.current);
     };
-  }, [recPreviewUrl]);
+  }, []);
+
+  useEffect(() => {
+    if (isPlayingPreview) {
+      try {
+        previewSourceRef.current?.stop();
+      } catch {}
+      setIsPlayingPreview(false);
+    }
+  }, [mode]);
 
   const startRecording = async () => {
     setErrorMsg(null);
     setStatusMsg(null);
+    if (!navigator.mediaDevices) {
+      setErrorMsg('Media capture APIs are not available in this browser context.');
+      return;
+    }
     try {
       const stream =
         recSource === 'screen'

@@ -72,16 +72,25 @@ export const ProductivityTimeSuite: React.FC<ProductivityTimeSuiteProps> = ({ in
   const [isDeciding, setIsDeciding] = useState(false);
   const [diceRoll, setDiceRoll] = useState<number | null>(null);
   const [coinResult, setCoinResult] = useState<'HEADS' | 'TAILS' | null>(null);
+  const decisionIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (decisionIntervalRef.current) clearInterval(decisionIntervalRef.current);
+    };
+  }, []);
 
   const pickRandomDecision = () => {
     if (decisionChoices.length === 0) return;
+    if (decisionIntervalRef.current) clearInterval(decisionIntervalRef.current);
     setIsDeciding(true);
     let count = 0;
-    const interval = setInterval(() => {
+    decisionIntervalRef.current = setInterval(() => {
       setSelectedDecision(decisionChoices[Math.floor(Math.random() * decisionChoices.length)]);
       count++;
       if (count > 12) {
-        clearInterval(interval);
+        if (decisionIntervalRef.current) clearInterval(decisionIntervalRef.current);
+        decisionIntervalRef.current = null;
         setIsDeciding(false);
         confetti({ particleCount: 50, spread: 60 });
       }
@@ -149,11 +158,12 @@ export const ProductivityTimeSuite: React.FC<ProductivityTimeSuiteProps> = ({ in
 
   const addSubject = () => {
     if (!newSubjectName.trim()) return;
+    const safeHours = Math.max(1, Math.min(500, Number(newSubjectHours) || 1));
     setStudyPlan([
       ...studyPlan,
       {
         subject: newSubjectName.trim(),
-        targetHours: newSubjectHours,
+        targetHours: safeHours,
         completedHours: 0,
         color: 'bg-indigo-500'
       }
@@ -162,15 +172,22 @@ export const ProductivityTimeSuite: React.FC<ProductivityTimeSuiteProps> = ({ in
   };
 
   // 5. Exam Countdown State
+  const formatFutureLocalDateTime = (daysAhead: number, hour = 9) => {
+    const d = new Date(Date.now() + daysAhead * 86400000);
+    d.setHours(hour, 0, 0, 0);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
+  };
+
   const [exams, setExams] = useState<
     Array<{ id: string; name: string; targetDate: string }>
-  >([
-    { id: '1', name: 'Final Semester Examinations', targetDate: '2026-10-15T09:00:00' },
-    { id: '2', name: 'Software Engineering Capstone Defense', targetDate: '2026-11-01T14:30:00' },
-    { id: '3', name: 'GRE / Graduate Record Exam', targetDate: '2026-12-10T10:00:00' }
+  >(() => [
+    { id: '1', name: 'Final Semester Examinations', targetDate: formatFutureLocalDateTime(7, 9) },
+    { id: '2', name: 'Software Engineering Capstone Defense', targetDate: formatFutureLocalDateTime(21, 14) },
+    { id: '3', name: 'GRE / Graduate Record Exam', targetDate: formatFutureLocalDateTime(45, 10) }
   ]);
   const [newExamName, setNewExamName] = useState('');
-  const [newExamDate, setNewExamDate] = useState('2026-10-25T09:00');
+  const [newExamDate, setNewExamDate] = useState(() => formatFutureLocalDateTime(14, 9));
 
   const [currentTime, setCurrentTime] = useState(Date.now());
   useEffect(() => {
@@ -180,6 +197,9 @@ export const ProductivityTimeSuite: React.FC<ProductivityTimeSuiteProps> = ({ in
 
   const getRemainingTime = (targetDateStr: string) => {
     const target = new Date(targetDateStr).getTime();
+    if (!Number.isFinite(target)) {
+      return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true };
+    }
     const diff = Math.max(0, target - currentTime);
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -189,7 +209,9 @@ export const ProductivityTimeSuite: React.FC<ProductivityTimeSuiteProps> = ({ in
   };
 
   const addExam = () => {
-    if (!newExamName.trim()) return;
+    if (!newExamName.trim() || !newExamDate) return;
+    const parsed = new Date(newExamDate).getTime();
+    if (!Number.isFinite(parsed)) return;
     setExams([
       ...exams,
       {
@@ -527,9 +549,9 @@ export const ProductivityTimeSuite: React.FC<ProductivityTimeSuiteProps> = ({ in
             <input
               type="number"
               min="1"
-              max="100"
+              max="500"
               value={newSubjectHours}
-              onChange={(e) => setNewSubjectHours(Number(e.target.value) || 1)}
+              onChange={(e) => setNewSubjectHours(Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
               className="w-24 px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
             />
             <button
@@ -543,27 +565,39 @@ export const ProductivityTimeSuite: React.FC<ProductivityTimeSuiteProps> = ({ in
 
           <div className="space-y-4">
             {studyPlan.map((s, idx) => {
-              const pct = Math.min(100, Math.round((s.completedHours / s.targetHours) * 100));
+              const safeTarget = Math.max(1, s.targetHours);
+              const pct = Math.min(100, Math.round((s.completedHours / safeTarget) * 100));
               return (
                 <div
                   key={idx}
                   className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-900 dark:text-white">{s.subject}</span>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                       <span className="text-xs text-slate-500">
-                        {s.completedHours}h / {s.targetHours}h ({pct}%)
+                        {s.completedHours}h / {safeTarget}h ({pct}%)
                       </span>
                       <button
                         onClick={() => {
                           const copy = [...studyPlan];
-                          copy[idx].completedHours = Math.min(copy[idx].targetHours, copy[idx].completedHours + 1);
+                          copy[idx] = {
+                            ...copy[idx],
+                            completedHours: Math.min(safeTarget, copy[idx].completedHours + 1),
+                          };
                           setStudyPlan(copy);
                         }}
                         className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400"
                       >
                         +1 Hour Studied
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStudyPlan(studyPlan.filter((_, i) => i !== idx))}
+                        className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
+                        title="Remove subject"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -611,11 +645,21 @@ export const ProductivityTimeSuite: React.FC<ProductivityTimeSuiteProps> = ({ in
                   key={exam.id}
                   className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{exam.name}</p>
-                    <span className="text-[10px] font-semibold text-slate-400">
-                      {new Date(exam.targetDate).toLocaleDateString()}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[10px] font-semibold text-slate-400">
+                        {new Date(exam.targetDate).toLocaleDateString()}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setExams(exams.filter((ex) => ex.id !== exam.id))}
+                        className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
+                        title="Remove exam"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-4 gap-2 text-center">

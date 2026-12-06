@@ -29,13 +29,15 @@ export const PasswordGeneratorTool: React.FC = () => {
 
   const generate = () => {
     if (mode === 'passphrase') {
-      const selectedWords = [];
+      const randNums = new Uint32Array(5);
+      window.crypto.getRandomValues(randNums);
+      const selectedWords: string[] = [];
       for (let i = 0; i < 4; i++) {
-        const rand = WORDS[Math.floor(Math.random() * WORDS.length)];
-        selectedWords.push(rand.charAt(0).toUpperCase() + rand.slice(1));
+        const word = WORDS[randNums[i] % WORDS.length];
+        selectedWords.push(word.charAt(0).toUpperCase() + word.slice(1));
       }
-      const pass = selectedWords.join('-') + Math.floor(Math.random() * 90 + 10);
-      setPassword(pass);
+      const suffix = (randNums[4] % 90) + 10;
+      setPassword(`${selectedWords.join('-')}-${suffix}`);
       return;
     }
 
@@ -92,11 +94,17 @@ export const PasswordGeneratorTool: React.FC = () => {
     });
   };
 
-  // Strength score
+  // Strength score derived from actual generated password
   const getStrength = () => {
-    if (password.length >= 20 && useUpper && useLower && useNumbers && useSymbols) return { label: 'Military-Grade', color: 'bg-emerald-500', width: '100%' };
-    if (password.length >= 14) return { label: 'Very Strong', color: 'bg-emerald-500', width: '85%' };
-    if (password.length >= 10) return { label: 'Strong', color: 'bg-indigo-500', width: '65%' };
+    const hasUpper = /[A-Z]/.test(password);
+    const hasLower = /[a-z]/.test(password);
+    const hasDigit = /\d/.test(password);
+    const hasSymbol = /[^A-Za-z0-9]/.test(password);
+    const classes = [hasUpper, hasLower, hasDigit, hasSymbol].filter(Boolean).length;
+
+    if (password.length >= 20 && classes >= 4) return { label: 'Military-Grade', color: 'bg-emerald-500', width: '100%' };
+    if (password.length >= 14 && classes >= 3) return { label: 'Very Strong', color: 'bg-emerald-500', width: '85%' };
+    if (password.length >= 10 && classes >= 2) return { label: 'Strong', color: 'bg-indigo-500', width: '65%' };
     if (password.length >= 7) return { label: 'Moderate', color: 'bg-amber-500', width: '45%' };
     return { label: 'Weak', color: 'bg-rose-500', width: '20%' };
   };
