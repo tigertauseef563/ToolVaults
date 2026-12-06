@@ -17,6 +17,7 @@ import {
   downloadBytes,
   extractPdfPagesContent
 } from '../../../utils/pdfRunnerHelpers';
+import { translateText, TRANSLATION_LANGUAGES } from '../../../utils/translator';
 
 export type PdfIntelligenceMode = 'summarizer' | 'translate' | 'pdf-to-markdown';
 
@@ -152,13 +153,15 @@ export const PdfIntelligenceSuite: React.FC<PdfIntelligenceSuiteProps> = ({
   const [outputText, setOutputText] = useState('');
   const [keywords, setKeywords] = useState<string[]>([]);
   const [stats, setStats] = useState<{ words: number; minutes: number } | null>(null);
-  const [targetLang, setTargetLang] = useState<'es' | 'fr' | 'de' | 'hi'>('es');
+  const [targetLang, setTargetLang] = useState<string>('es');
   const [processing, setProcessing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const lastPdfRef = useRef<{ bytes: Uint8Array; name: string } | null>(null);
 
   const processPdfBytes = async (bytes: Uint8Array, name: string, activeMode = mode, lang = targetLang) => {
+    lastPdfRef.current = { bytes, name };
     setProcessing(true);
     setErrorMsg(null);
     try {
@@ -197,18 +200,41 @@ export const PdfIntelligenceSuite: React.FC<PdfIntelligenceSuiteProps> = ({
         setStats({ words: combined.split(/\s+/).filter(Boolean).length, minutes: pages.length });
         api.logHistory({ toolId: 'tool-pdf-to-markdown', toolName: 'PDF to Markdown', toolSlug: 'pdf-to-markdown', status: 'completed', details: `Converted ${pages.length} PDF pages to Markdown` });
       } else {
-        const dict = OFFLINE_GLOSSARIES[lang] || OFFLINE_GLOSSARIES.es;
-        const translatedPages = pages.map((p) => {
-          const translated = p.text.replace(/\b([a-zA-Z]+)\b/g, (match) => {
-            const lower = match.toLowerCase();
-            return dict[lower] ? `${dict[lower]}` : match;
-          });
-          return `[Page ${p.pageNumber} · Translated (${lang.toUpperCase()})]\n${translated}`;
-        });
+        const langName = TRANSLATION_LANGUAGES.find((l) => l.code === lang)?.name || lang.toUpperCase();
+        const translatedPages: string[] = [];
+        let usedOfflineFallback = false;
+
+        for (const p of pages) {
+          const pageText = p.text.trim();
+          if (!pageText) {
+            translatedPages.push(`[Page ${p.pageNumber} · ${langName}]\n(No text extracted on this page)`);
+            continue;
+          }
+          try {
+            const res = await translateText({
+              text: pageText,
+              sourceLang: 'auto',
+              targetLang: lang,
+            });
+            translatedPages.push(`[Page ${p.pageNumber} · Translated to ${langName}]\n${res.translatedText}`);
+          } catch {
+            usedOfflineFallback = true;
+            const dict = OFFLINE_GLOSSARIES[lang] || OFFLINE_GLOSSARIES.es;
+            const fallbackTranslated = pageText.replace(/\b([a-zA-Z]+)\b/g, (match) => {
+              const lower = match.toLowerCase();
+              return dict[lower] ? `${dict[lower]}` : match;
+            });
+            translatedPages.push(`[Page ${p.pageNumber} · Offline Glossary (${lang.toUpperCase()})]\n${fallbackTranslated}`);
+          }
+        }
+
+        if (usedOfflineFallback) {
+          setErrorMsg('Translation service unavailable offline; showing limited local glossary matches.');
+        }
         setOutputText(translatedPages.join('\n\n'));
         setKeywords([]);
         setStats({ words: combined.split(/\s+/).filter(Boolean).length, minutes: pages.length });
-        api.logHistory({ toolId: 'tool-pdf-translate', toolName: 'Translate PDF', toolSlug: 'pdf-translate', status: 'completed', details: `Translated ${pages.length} pages (${lang.toUpperCase()})` });
+        api.logHistory({ toolId: 'tool-pdf-translate', toolName: 'Translate PDF', toolSlug: 'pdf-translate', status: 'completed', details: `Translated ${pages.length} pages to ${langName}` });
       }
       confetti({ particleCount: 35, spread: 50 });
     } catch (err: any) {
@@ -276,13 +302,20 @@ export const PdfIntelligenceSuite: React.FC<PdfIntelligenceSuiteProps> = ({
             <Languages className="w-4 h-4 text-indigo-500" />
             <select
               value={targetLang}
-              onChange={(e) => setTargetLang(e.target.value as any)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
+              onChange={(e) => {
+                const next = e.target.value;
+                setTargetLang(next);
+                if (lastPdfRef.current) {
+                  processPdfBytes(lastPdfRef.current.bytes, lastPdfRef.current.name, 'translate', next);
+                }
+              }}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold text-slate-900 dark:text-white"
             >
-              <option value="es">Spanish (ES)</option>
-              <option value="fr">French (FR)</option>
-              <option value="de">German (DE)</option>
-              <option value="hi">Hindi (HI)</option>
+              {TRANSLATION_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.name} ({l.nativeName})
+                </option>
+              ))}
             </select>
           </div>
         )}

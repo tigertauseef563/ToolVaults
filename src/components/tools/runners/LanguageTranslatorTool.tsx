@@ -15,48 +15,11 @@ import {
   Loader2
 } from 'lucide-react';
 import { api } from '../../../services/api';
-
-interface LanguageOption {
-  code: string;
-  name: string;
-  nativeName: string;
-  speechLang: string;
-}
-
-const LANGUAGES: LanguageOption[] = [
-  { code: 'en', name: 'English', nativeName: 'English', speechLang: 'en-US' },
-  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', speechLang: 'hi-IN' },
-  { code: 'es', name: 'Spanish', nativeName: 'Español', speechLang: 'es-ES' },
-  { code: 'fr', name: 'French', nativeName: 'Français', speechLang: 'fr-FR' },
-  { code: 'de', name: 'German', nativeName: 'Deutsch', speechLang: 'de-DE' },
-  { code: 'ar', name: 'Arabic', nativeName: 'العربية', speechLang: 'ar-SA' },
-  { code: 'ja', name: 'Japanese', nativeName: '日本語', speechLang: 'ja-JP' },
-  { code: 'ko', name: 'Korean', nativeName: '한국어', speechLang: 'ko-KR' },
-  { code: 'zh-CN', name: 'Chinese (Simplified)', nativeName: '简体中文', speechLang: 'zh-CN' },
-  { code: 'zh-TW', name: 'Chinese (Traditional)', nativeName: '繁體中文', speechLang: 'zh-TW' },
-  { code: 'pt', name: 'Portuguese', nativeName: 'Português', speechLang: 'pt-BR' },
-  { code: 'ru', name: 'Russian', nativeName: 'Русский', speechLang: 'ru-RU' },
-  { code: 'it', name: 'Italian', nativeName: 'Italiano', speechLang: 'it-IT' },
-  { code: 'tr', name: 'Turkish', nativeName: 'Türkçe', speechLang: 'tr-TR' },
-  { code: 'bn', name: 'Bengali', nativeName: 'বাংলা', speechLang: 'bn-IN' },
-  { code: 'ta', name: 'Tamil', nativeName: 'தமிழ்', speechLang: 'ta-IN' },
-  { code: 'te', name: 'Telugu', nativeName: 'తెలుగు', speechLang: 'te-IN' },
-  { code: 'mr', name: 'Marathi', nativeName: 'मराठी', speechLang: 'mr-IN' },
-  { code: 'gu', name: 'Gujarati', nativeName: 'ગુજરાતી', speechLang: 'gu-IN' },
-  { code: 'pa', name: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ', speechLang: 'pa-IN' },
-  { code: 'ur', name: 'Urdu', nativeName: 'اردو', speechLang: 'ur-PK' },
-  { code: 'nl', name: 'Dutch', nativeName: 'Nederlands', speechLang: 'nl-NL' },
-  { code: 'pl', name: 'Polish', nativeName: 'Polski', speechLang: 'pl-PL' },
-  { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt', speechLang: 'vi-VN' },
-  { code: 'th', name: 'Thai', nativeName: 'ไทย', speechLang: 'th-TH' },
-  { code: 'id', name: 'Indonesian', nativeName: 'Bahasa Indonesia', speechLang: 'id-ID' },
-  { code: 'ms', name: 'Malay', nativeName: 'Bahasa Melayu', speechLang: 'ms-MY' },
-  { code: 'sv', name: 'Swedish', nativeName: 'Svenska', speechLang: 'sv-SE' },
-  { code: 'el', name: 'Greek', nativeName: 'Ελληνικά', speechLang: 'el-GR' },
-  { code: 'uk', name: 'Ukrainian', nativeName: 'Українська', speechLang: 'uk-UA' },
-  { code: 'he', name: 'Hebrew', nativeName: 'עברית', speechLang: 'he-IL' },
-  { code: 'fa', name: 'Persian', nativeName: 'فارسی', speechLang: 'fa-IR' },
-];
+import {
+  TRANSLATION_LANGUAGES,
+  detectScriptLanguage,
+  translateText
+} from '../../../utils/translator';
 
 const QUICK_PAIRS: Array<{ from: string; to: string; label: string }> = [
   { from: 'en', to: 'hi', label: 'English → Hindi' },
@@ -98,112 +61,6 @@ interface TranslationHistoryItem {
 const HISTORY_KEY = 'toolvault_translator_history_v1';
 const MAX_CHARS = 3000;
 
-function detectScriptLanguage(text: string): string {
-  const sample = text.trim();
-  if (!sample) return 'en';
-
-  if (/[\u0900-\u097F]/.test(sample)) return 'hi';
-  if (/[\u0980-\u09FF]/.test(sample)) return 'bn';
-  if (/[\u0B80-\u0BFF]/.test(sample)) return 'ta';
-  if (/[\u0C00-\u0C7F]/.test(sample)) return 'te';
-  if (/[\u0A80-\u0AFF]/.test(sample)) return 'gu';
-  if (/[\u0A00-\u0A7F]/.test(sample)) return 'pa';
-  if (/[\u0600-\u06FF]/.test(sample)) return 'ar';
-  if (/[\u0590-\u05FF]/.test(sample)) return 'he';
-  if (/[\u0E00-\u0E7F]/.test(sample)) return 'th';
-  if (/[\u0370-\u03FF]/.test(sample)) return 'el';
-  if (/[\u0400-\u04FF]/.test(sample)) return 'ru';
-  if (/[\u3040-\u30FF]/.test(sample)) return 'ja';
-  if (/[\uAC00-\uD7AF]/.test(sample)) return 'ko';
-  if (/[\u4E00-\u9FFF]/.test(sample)) return 'zh-CN';
-
-  const lower = ` ${sample.toLowerCase()} `;
-  if (/\b(hola|gracias|buenos|cómo|estás|para|que|por favor)\b/.test(lower) || /[ñ¿¡]/.test(sample)) return 'es';
-  if (/\b(bonjour|merci|comment|avec|pourquoi|être|très)\b/.test(lower)) return 'fr';
-  if (/\b(hallo|danke|bitte|nicht|und|ich|wie geht)\b/.test(lower) || /ß/.test(sample)) return 'de';
-  if (/\b(olá|obrigado|obrigada|você|bom dia|tudo bem)\b/.test(lower)) return 'pt';
-  if (/\b(ciao|grazie|buongiorno|per favore|come stai)\b/.test(lower)) return 'it';
-  if (/\b(merhaba|teşekkür|nasılsın|lütfen)\b/.test(lower)) return 'tr';
-
-  return 'en';
-}
-
-function splitIntoChunks(text: string, maxChunkLen = 450): string[] {
-  if (text.length <= maxChunkLen) return [text];
-  const chunks: string[] = [];
-  const paragraphs = text.split('\n');
-
-  let current = '';
-  for (const para of paragraphs) {
-    if (para.length > maxChunkLen) {
-      if (current) {
-        chunks.push(current);
-        current = '';
-      }
-      const sentences = para.match(/[^.!?]+[.!?]*\s*/g) || [para];
-      for (const s of sentences) {
-        if ((current + s).length > maxChunkLen) {
-          if (current) chunks.push(current.trim());
-          if (s.length > maxChunkLen) {
-            for (let i = 0; i < s.length; i += maxChunkLen) {
-              chunks.push(s.slice(i, i + maxChunkLen));
-            }
-            current = '';
-          } else {
-            current = s;
-          }
-        } else {
-          current += s;
-        }
-      }
-      if (current) {
-        chunks.push(current);
-        current = '';
-      }
-    } else {
-      const next = current ? `${current}\n${para}` : para;
-      if (next.length > maxChunkLen) {
-        chunks.push(current);
-        current = para;
-      } else {
-        current = next;
-      }
-    }
-  }
-  if (current) chunks.push(current);
-  return chunks.filter((c) => c.length > 0);
-}
-
-async function translateChunkMyMemory(text: string, src: string, tgt: string): Promise<string> {
-  const pair = `${src}|${tgt}`;
-  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(pair)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Translation request failed (${res.status})`);
-  const data = await res.json();
-  if (data?.responseStatus && Number(data.responseStatus) >= 400 && !data?.responseData?.translatedText) {
-    throw new Error(data.responseDetails || 'Translation limit reached');
-  }
-  const translated = data?.responseData?.translatedText;
-  if (!translated || typeof translated !== 'string') {
-    throw new Error('Invalid translation response');
-  }
-  if (translated.toUpperCase().includes('MYMEMORY WARNING')) {
-    throw new Error('Daily public translation limit reached');
-  }
-  return translated;
-}
-
-async function translateChunkLingva(text: string, src: string, tgt: string): Promise<string> {
-  const srcCode = src.split('-')[0];
-  const tgtCode = tgt === 'zh-CN' ? 'zh' : tgt === 'zh-TW' ? 'zh_HANT' : tgt.split('-')[0];
-  const url = `https://lingva.ml/api/v1/${encodeURIComponent(srcCode)}/${encodeURIComponent(tgtCode)}/${encodeURIComponent(text)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Backup translation service unavailable');
-  const data = await res.json();
-  if (!data?.translation) throw new Error('Empty translation response');
-  return data.translation;
-}
-
 export const LanguageTranslatorTool: React.FC = () => {
   const [sourceLang, setSourceLang] = useState<string>('auto');
   const [targetLang, setTargetLang] = useState<string>('hi');
@@ -212,6 +69,7 @@ export const LanguageTranslatorTool: React.FC = () => {
   );
   const [translatedText, setTranslatedText] = useState<string>('');
   const [detectedLang, setDetectedLang] = useState<string>('en');
+  const [autoTranslate, setAutoTranslate] = useState<boolean>(true);
   const [translating, setTranslating] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedSource, setCopiedSource] = useState<boolean>(false);
@@ -225,13 +83,17 @@ export const LanguageTranslatorTool: React.FC = () => {
       return [];
     }
   });
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const effectiveSource = sourceLang === 'auto' ? detectScriptLanguage(sourceText) : sourceLang;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const requestIdRef = useRef<number>(0);
+
+  const effectiveSource = sourceLang === 'auto' ? detectedLang : sourceLang;
 
   useEffect(() => {
-    setDetectedLang(detectScriptLanguage(sourceText));
-  }, [sourceText]);
+    if (sourceLang === 'auto') {
+      setDetectedLang(detectScriptLanguage(sourceText));
+    }
+  }, [sourceText, sourceLang]);
 
   useEffect(() => {
     return () => {
@@ -267,72 +129,79 @@ export const LanguageTranslatorTool: React.FC = () => {
   const runTranslation = async (
     textOverride?: string,
     srcOverride?: string,
-    tgtOverride?: string
+    tgtOverride?: string,
+    logUsage = true
   ) => {
     const raw = (textOverride ?? sourceText).trim();
     if (!raw) {
+      requestIdRef.current += 1;
       setTranslatedText('');
       setErrorMsg(null);
+      setTranslating(false);
       return;
     }
 
+    const reqId = ++requestIdRef.current;
     const activeSrcSetting = srcOverride ?? sourceLang;
     const activeTgt = tgtOverride ?? targetLang;
-    const resolvedSrc =
-      activeSrcSetting === 'auto' ? detectScriptLanguage(raw) : activeSrcSetting;
-    setDetectedLang(resolvedSrc);
-
-    if (resolvedSrc === activeTgt) {
-      setTranslatedText(raw);
-      setErrorMsg(null);
-      return;
-    }
 
     setTranslating(true);
     setErrorMsg(null);
 
     try {
-      const chunks = splitIntoChunks(raw, 450);
-      const translatedChunks: string[] = [];
-
-      for (const chunk of chunks) {
-        try {
-          const res = await translateChunkMyMemory(chunk, resolvedSrc, activeTgt);
-          translatedChunks.push(res);
-        } catch {
-          const fallbackRes = await translateChunkLingva(chunk, resolvedSrc, activeTgt);
-          translatedChunks.push(fallbackRes);
-        }
-      }
-
-      const finalOutput = translatedChunks.join('\n').trim();
-      setTranslatedText(finalOutput);
-      saveToHistory(resolvedSrc, activeTgt, raw, finalOutput);
-
-      const srcName = LANGUAGES.find((l) => l.code === resolvedSrc)?.name || resolvedSrc.toUpperCase();
-      const tgtName = LANGUAGES.find((l) => l.code === activeTgt)?.name || activeTgt.toUpperCase();
-      api.logHistory({
-        toolId: 'tool-translator',
-        toolName: 'Language Translator',
-        toolSlug: 'translator',
-        status: 'completed',
-        details: `Translated ${raw.length} characters (${srcName} → ${tgtName})`,
+      const result = await translateText({
+        text: raw,
+        sourceLang: activeSrcSetting,
+        targetLang: activeTgt,
       });
+
+      if (reqId !== requestIdRef.current) return;
+
+      setDetectedLang(result.detectedSourceLang);
+      setTranslatedText(result.translatedText);
+
+      if (logUsage && result.translatedText) {
+        saveToHistory(result.detectedSourceLang, activeTgt, raw, result.translatedText);
+        const srcName =
+          TRANSLATION_LANGUAGES.find((l) => l.code === result.detectedSourceLang)?.name ||
+          result.detectedSourceLang.toUpperCase();
+        const tgtName =
+          TRANSLATION_LANGUAGES.find((l) => l.code === activeTgt)?.name || activeTgt.toUpperCase();
+        api.logHistory({
+          toolId: 'tool-translator',
+          toolName: 'Language Translator',
+          toolSlug: 'translator',
+          status: 'completed',
+          details: `Translated ${raw.length} characters (${srcName} → ${tgtName})`,
+        });
+      }
     } catch (err: any) {
+      if (reqId !== requestIdRef.current) return;
       setErrorMsg(
         err?.message ||
           'Unable to reach the translation service right now. Please check your internet connection and try again.'
       );
     } finally {
-      setTranslating(false);
+      if (reqId === requestIdRef.current) {
+        setTranslating(false);
+      }
     }
   };
 
-  // Run initial translation once on mount for instant first impression
+  // Auto-translate live as user types (debounced 500ms) & on initial mount
   useEffect(() => {
-    runTranslation();
+    if (!autoTranslate) return;
+    if (!sourceText.trim()) {
+      setTranslatedText('');
+      setErrorMsg(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      runTranslation(sourceText, sourceLang, targetLang, false);
+    }, 500);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [sourceText, sourceLang, targetLang, autoTranslate]);
 
   const handleSwap = () => {
     const prevSourceResolved = sourceLang === 'auto' ? detectedLang : sourceLang;
@@ -347,7 +216,7 @@ export const LanguageTranslatorTool: React.FC = () => {
       setTranslatedText(sourceText);
     }
     if (nextInput.trim()) {
-      runTranslation(nextInput, nextSource, nextTarget);
+      runTranslation(nextInput, nextSource, nextTarget, true);
     }
   };
 
@@ -364,7 +233,7 @@ export const LanguageTranslatorTool: React.FC = () => {
 
     window.speechSynthesis.cancel();
     const langCode = side === 'source' ? effectiveSource : targetLang;
-    const langMeta = LANGUAGES.find((l) => l.code === langCode);
+    const langMeta = TRANSLATION_LANGUAGES.find((l) => l.code === langCode);
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
     utterance.lang = langMeta?.speechLang || 'en-US';
     utterance.onend = () => setSpeakingSide(null);
@@ -402,18 +271,18 @@ export const LanguageTranslatorTool: React.FC = () => {
     const text = (await file.text()).slice(0, MAX_CHARS);
     setSourceText(text);
     e.target.value = '';
-    runTranslation(text);
+    runTranslation(text, sourceLang, targetLang, true);
   };
 
-  const sourceMeta = LANGUAGES.find((l) => l.code === effectiveSource);
-  const targetMeta = LANGUAGES.find((l) => l.code === targetLang);
+  const sourceMeta = TRANSLATION_LANGUAGES.find((l) => l.code === effectiveSource);
+  const targetMeta = TRANSLATION_LANGUAGES.find((l) => l.code === targetLang);
   const sourceWordCount = sourceText.trim() ? sourceText.trim().split(/\s+/).length : 0;
   const targetWordCount = translatedText.trim() ? translatedText.trim().split(/\s+/).length : 0;
 
   return (
     <div id="language-translator-runner" className="space-y-6 min-w-0">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5 overflow-hidden">
-        {/* Top Bar: Quick Language Pairs + File Upload */}
+        {/* Top Bar: Quick Language Pairs + Auto-Translate Toggle & File Upload */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-semibold text-slate-400">Popular Pairs:</span>
@@ -426,7 +295,7 @@ export const LanguageTranslatorTool: React.FC = () => {
                   onClick={() => {
                     setSourceLang(pair.from);
                     setTargetLang(pair.to);
-                    if (sourceText.trim()) runTranslation(sourceText, pair.from, pair.to);
+                    if (sourceText.trim()) runTranslation(sourceText, pair.from, pair.to, true);
                   }}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
                     active
@@ -440,7 +309,16 @@ export const LanguageTranslatorTool: React.FC = () => {
             })}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <input
+                type="checkbox"
+                checked={autoTranslate}
+                onChange={(e) => setAutoTranslate(e.target.checked)}
+                className="rounded accent-indigo-600"
+              />
+              <span>Live Translate</span>
+            </label>
             <input
               ref={fileInputRef}
               type="file"
@@ -478,12 +356,12 @@ export const LanguageTranslatorTool: React.FC = () => {
               onChange={(e) => {
                 const next = e.target.value;
                 setSourceLang(next);
-                if (sourceText.trim()) runTranslation(sourceText, next, targetLang);
+                if (sourceText.trim()) runTranslation(sourceText, next, targetLang, true);
               }}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white"
             >
               <option value="auto">Auto-Detect Language ({sourceMeta?.name || 'English'})</option>
-              {LANGUAGES.map((l) => (
+              {TRANSLATION_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
                   {l.name} — {l.nativeName}
                 </option>
@@ -513,11 +391,11 @@ export const LanguageTranslatorTool: React.FC = () => {
               onChange={(e) => {
                 const next = e.target.value;
                 setTargetLang(next);
-                if (sourceText.trim()) runTranslation(sourceText, sourceLang, next);
+                if (sourceText.trim()) runTranslation(sourceText, sourceLang, next, true);
               }}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white"
             >
-              {LANGUAGES.map((l) => (
+              {TRANSLATION_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
                   {l.name} — {l.nativeName}
                 </option>
@@ -556,9 +434,11 @@ export const LanguageTranslatorTool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
+                    requestIdRef.current += 1;
                     setSourceText('');
                     setTranslatedText('');
                     setErrorMsg(null);
+                    setTranslating(false);
                   }}
                   disabled={!sourceText}
                   title="Clear text"
@@ -578,10 +458,10 @@ export const LanguageTranslatorTool: React.FC = () => {
               onKeyDown={(e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                   e.preventDefault();
-                  runTranslation();
+                  runTranslation(sourceText, sourceLang, targetLang, true);
                 }
               }}
-              placeholder="Type or paste text to translate... (Press Ctrl+Enter to translate)"
+              placeholder="Type or paste words or sentences to translate..."
               className="w-full p-4 bg-transparent text-sm sm:text-base text-slate-900 dark:text-white leading-relaxed resize-y focus:outline-none min-h-[180px]"
             />
 
@@ -593,7 +473,7 @@ export const LanguageTranslatorTool: React.FC = () => {
                 id="tr-translate-btn"
                 type="button"
                 disabled={translating || !sourceText.trim()}
-                onClick={() => runTranslation()}
+                onClick={() => runTranslation(sourceText, sourceLang, targetLang, true)}
                 className="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white inline-flex items-center gap-1.5 shadow-xs transition-colors"
               >
                 {translating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Languages className="w-3.5 h-3.5" />}
@@ -640,13 +520,13 @@ export const LanguageTranslatorTool: React.FC = () => {
             </div>
 
             <div className="flex-1 p-4 text-sm sm:text-base text-slate-900 dark:text-white leading-relaxed whitespace-pre-wrap break-words min-h-[180px]">
-              {translating ? (
+              {translating && !translatedText ? (
                 <div className="flex items-center gap-2 text-slate-400 text-sm">
                   <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
                   <span>Translating into {targetMeta?.name}...</span>
                 </div>
               ) : translatedText ? (
-                translatedText
+                <div className={translating ? 'opacity-60 transition-opacity' : ''}>{translatedText}</div>
               ) : (
                 <span className="text-slate-400 text-sm">
                   Translation will appear here...
@@ -659,7 +539,7 @@ export const LanguageTranslatorTool: React.FC = () => {
                 {targetWordCount} words · {translatedText.length} chars
               </span>
               <span className="font-medium text-indigo-600 dark:text-indigo-400">
-                {LANGUAGES.length} Languages Ready
+                {translating ? 'Updating...' : `${TRANSLATION_LANGUAGES.length} Languages Ready`}
               </span>
             </div>
           </div>
@@ -673,7 +553,7 @@ export const LanguageTranslatorTool: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => runTranslation()}
+              onClick={() => runTranslation(sourceText, sourceLang, targetLang, true)}
               className="px-3 py-1 rounded-lg bg-rose-600 text-white font-semibold shrink-0 hover:bg-rose-500"
             >
               Retry
@@ -692,7 +572,7 @@ export const LanguageTranslatorTool: React.FC = () => {
               type="button"
               onClick={() => {
                 setSourceText(phrase.text);
-                runTranslation(phrase.text);
+                runTranslation(phrase.text, sourceLang, targetLang, true);
               }}
               className="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition-colors"
             >
